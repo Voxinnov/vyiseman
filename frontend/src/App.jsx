@@ -8,6 +8,12 @@ import Accounts from './pages/Accounts';
 import InOutRegister from './pages/InOutRegister';
 import Settings from './pages/Settings';
 import Attendance from './pages/Attendance';
+import ApplicationDetails from './pages/ApplicationDetails';
+import Reports from './pages/Reports';
+import LeadsReport from './pages/reports/LeadsReport';
+import FinancialReport from './pages/reports/FinancialReport';
+import StaffReport from './pages/reports/StaffReport';
+import AttendanceReport from './pages/reports/AttendanceReport';
 
 function App() {
   return (
@@ -16,7 +22,13 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leads" element={<Leads />} />
+        <Route path="/applications/:id" element={<ApplicationDetails />} />
         <Route path="/staff" element={<Staff />} />
+        <Route path="/reports" element={<Reports />} />
+        <Route path="/reports/leads" element={<LeadsReport />} />
+        <Route path="/reports/financial" element={<FinancialReport />} />
+        <Route path="/reports/staff" element={<StaffReport />} />
+        <Route path="/reports/attendance" element={<AttendanceReport />} />
         <Route path="/accounts" element={<Accounts />} />
         <Route path="/in-out" element={<InOutRegister />} />
         <Route path="/attendance" element={<Attendance />} />

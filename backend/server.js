@@ -36,6 +36,8 @@ require('./routes/userRoutes')(app);
 require('./routes/followUpRoutes')(app);
 require('./routes/attendanceRoutes')(app);
 require('./routes/leaveRoutes')(app);
+require('./routes/leadFeeRoutes')(app);
+require('./routes/reportRoutes')(app);
 
 // Error Handling Middleware
 app.use((err, req, res, next) => {

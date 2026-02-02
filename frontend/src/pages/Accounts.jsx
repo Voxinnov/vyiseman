@@ -59,15 +59,15 @@ const Accounts = () => {
             <div style={{ display: 'flex', gap: '20px', marginBottom: '30px' }}>
                 <div className="glass-panel" style={{ padding: '20px', flex: 1, textAlign: 'center' }}>
                     <h3 style={{ margin: 0 }}>Total Income</h3>
-                    <h1 style={{ color: '#10b981' }}>${summary.income}</h1>
+                    <h1 style={{ color: '#10b981' }}>₹ {summary.income}</h1>
                 </div>
                 <div className="glass-panel" style={{ padding: '20px', flex: 1, textAlign: 'center' }}>
                     <h3 style={{ margin: 0 }}>Total Expenses</h3>
-                    <h1 style={{ color: '#ef4444' }}>${summary.expense}</h1>
+                    <h1 style={{ color: '#ef4444' }}>₹ {summary.expense}</h1>
                 </div>
                 <div className="glass-panel" style={{ padding: '20px', flex: 1, textAlign: 'center' }}>
                     <h3 style={{ margin: 0 }}>Balance</h3>
-                    <h1 style={{ color: 'black' }}>${summary.balance}</h1>
+                    <h1 style={{ color: 'black' }}>₹ {summary.balance}</h1>
                 </div>
             </div>
 
@@ -109,7 +109,7 @@ const Accounts = () => {
                                 <td style={{ padding: '10px' }}>{t.date}</td>
                                 <td style={{ padding: '10px' }}>{t.description}</td>
                                 <td style={{ padding: '10px', color: t.type === 'income' ? '#10b981' : '#ef4444', textTransform: 'capitalize', fontWeight: 600 }}>{t.type}</td>
-                                <td style={{ padding: '10px', fontWeight: 'bold' }}>${t.amount}</td>
+                                <td style={{ padding: '10px', fontWeight: 'bold' }}>₹ {t.amount}</td>
                                 <td style={{ padding: '10px' }}>
                                     <button onClick={() => handleDelete(t.id)} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>Delete</button>
                                 </td>

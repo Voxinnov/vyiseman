@@ -55,4 +55,13 @@ db.Leave = require('./Leave.js')(sequelize, Sequelize);
 db.User.hasMany(db.Leave, { as: "leaves", foreignKey: "userId" });
 db.Leave.belongsTo(db.User, { as: "user", foreignKey: "userId" });
 
+db.LeadFee = require('./LeadFee.js')(sequelize, Sequelize);
+db.LeadPayment = require('./LeadPayment.js')(sequelize, Sequelize);
+
+db.Lead.hasOne(db.LeadFee, { as: "feeDetails", foreignKey: "leadId" });
+db.LeadFee.belongsTo(db.Lead, { as: "lead", foreignKey: "leadId" });
+
+db.LeadFee.hasMany(db.LeadPayment, { as: "payments", foreignKey: "leadFeeId" });
+db.LeadPayment.belongsTo(db.LeadFee, { as: "feeAccount", foreignKey: "leadFeeId" });
+
 module.exports = db;

@@ -15,7 +15,10 @@ import {
     FileText,
     Settings,
     Shield,
-    Calendar
+    Calendar,
+    BarChart,
+    ChevronDown,
+    ChevronRight
 } from 'lucide-react';
 
 import { AuthService, AttendanceService } from '../services/api';
@@ -23,6 +26,8 @@ import { AuthService, AttendanceService } from '../services/api';
 const Sidebar = () => {
     const location = useLocation();
     const user = AuthService.getCurrentUser();
+    const [showReportsSub, setShowReportsSub] = useState(false);
+
     // Default to empty array if no user/perms
     const perms = user?.permissions || [];
     const isAdmin = user?.role === 'admin' || (Array.isArray(perms) && perms.includes('*'));
@@ -40,12 +45,29 @@ const Sidebar = () => {
         { path: '/in-out', label: 'In-Out / Register', icon: <Briefcase size={18} />, perm: 'attendance_view' },
         { path: '/attendance', label: 'Attendance', icon: <Calendar size={18} />, perm: 'attendance_view' },
         { path: '/accounts', label: 'Finance / Accounts', icon: <Calculator size={18} />, perm: 'accounts_view' },
-        { path: '/tasks', label: 'Tasks & Projects', icon: <FileText size={18} /> },
     ].filter(item => hasPerm(item.perm));
+
+    const reportsSubMenu = [
+        { path: '/reports', label: 'Overview' },
+        { path: '/reports/leads', label: 'Applications Report' },
+        { path: '/reports/financial', label: 'Financial Report' },
+        { path: '/reports/staff', label: 'Staff Report' },
+        { path: '/reports/attendance', label: 'Attendance Report' }
+    ];
 
     const adminItems = [
         { path: '/settings', label: 'Role & Users', icon: <Shield size={18} />, perm: 'roles_manage' },
     ].filter(item => hasPerm(item.perm));
+
+    // Check if current path is in reports submenu
+    const isReportsActive = location.pathname.startsWith('/reports');
+
+    // Auto-expand if on a reports page
+    useEffect(() => {
+        if (isReportsActive) {
+            setShowReportsSub(true);
+        }
+    }, [isReportsActive]);
 
     return (
         <div className="sidebar">
@@ -75,6 +97,38 @@ const Sidebar = () => {
                         {item.label}
                     </Link>
                 ))}
+
+                {/* Reports with Submenu */}
+                {hasPerm('dashboard_view') && (
+                    <>
+                        <div
+                            className={`nav-item ${isReportsActive ? 'active' : ''}`}
+                            onClick={() => setShowReportsSub(!showReportsSub)}
+                            style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <span className="nav-icon"><BarChart size={18} /></span>
+                                Reports
+                            </div>
+                            {showReportsSub ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        </div>
+
+                        {showReportsSub && (
+                            <div style={{ paddingLeft: 20 }}>
+                                {reportsSubMenu.map(sub => (
+                                    <Link
+                                        key={sub.path}
+                                        to={sub.path}
+                                        className={`nav-item ${location.pathname === sub.path ? 'active' : ''}`}
+                                        style={{ fontSize: 13, padding: '8px 12px' }}
+                                    >
+                                        {sub.label}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                )}
 
                 {adminItems.length > 0 && (
                     <>

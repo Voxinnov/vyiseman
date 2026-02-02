@@ -110,5 +110,20 @@ const LeaveService = {
     updateStatus: (id, status) => api.put(`/leaves/${id}`, { status })
 };
 
-export { AuthService, LeadService, StaffService, AccountService, EntryService, RoleService, UserService, FollowUpService, AttendanceService, LeaveService };
+const LeadFeeService = {
+    getDetails: (leadId) => api.get(`/lead-fee/${leadId}`),
+    updateTotalFee: (leadId, data) => api.post(`/lead-fee/${leadId}/update`, data),
+    addPayment: (leadId, data) => api.post(`/lead-fee/${leadId}/payment`, data),
+    deletePayment: (id) => api.delete(`/lead-fee/payment/${id}`)
+};
+
+const ReportService = {
+    getSummary: () => api.get("/reports/summary"),
+    getLeadsReport: () => api.get("/reports/leads"),
+    getFinancialReport: () => api.get("/reports/financial"),
+    getStaffReport: () => api.get("/reports/staff"),
+    getAttendanceReport: (params) => api.get("/reports/attendance", { params })
+};
+
+export { AuthService, LeadService, StaffService, AccountService, EntryService, RoleService, UserService, FollowUpService, AttendanceService, LeaveService, LeadFeeService, ReportService };
 export default api;

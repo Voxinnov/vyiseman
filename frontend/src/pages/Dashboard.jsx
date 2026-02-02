@@ -107,7 +107,7 @@ const Dashboard = () => {
                     <div style={{ marginTop: 32, background: 'linear-gradient(135deg, #3B82F6, #2563EB)', borderRadius: 12, padding: 24, color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
                             <div style={{ fontSize: 14, opacity: 0.9 }}>Need to review finances</div>
-                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>${stats.balance}</div>
+                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>₹{stats.balance}</div>
                             <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>Current Balance</div>
                         </div>
                         <div style={{ background: 'rgba(255,255,255,0.2)', padding: 12, borderRadius: 8 }}>
