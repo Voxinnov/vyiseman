@@ -23,7 +23,7 @@ import {
 
 import { AuthService, AttendanceService } from '../services/api';
 
-const Sidebar = () => {
+const Sidebar = ({ isMobileOpen, onClose }) => {
     const location = useLocation();
     const user = AuthService.getCurrentUser();
     const [showReportsSub, setShowReportsSub] = useState(false);
@@ -70,7 +70,7 @@ const Sidebar = () => {
     }, [isReportsActive]);
 
     return (
-        <div className="sidebar">
+        <div className={`sidebar ${isMobileOpen ? 'mobile-open' : ''}`}>
             <div className="sidebar-header">
                 <div className="brand-logo">
                     <div style={{ width: 32, height: 32, background: 'var(--primary)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>V</div>
@@ -157,7 +157,7 @@ const Sidebar = () => {
     );
 };
 
-const Topbar = () => {
+const Topbar = ({ onMenuToggle }) => {
     const [status, setStatus] = useState('Offline');
     const navigate = useNavigate();
 
@@ -196,6 +196,11 @@ const Topbar = () => {
                     </select>
                 </div>
 
+                {/* Mobile Menu Button */}
+                <button className="mobile-menu-btn" onClick={onMenuToggle}>
+                    <Menu size={24} />
+                </button>
+
                 <div className="search-bar">
                     <Search size={18} color="var(--text-muted)" />
                     <input type="text" placeholder="Search Clients..." className="search-input" />
@@ -217,8 +222,17 @@ const Topbar = () => {
 };
 
 const Layout = ({ children }) => {
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const lastActivityRef = useRef(Date.now());
     const navigate = useNavigate();
+
+    const toggleMobileMenu = () => {
+        setIsMobileMenuOpen(!isMobileMenuOpen);
+    };
+
+    const closeMobileMenu = () => {
+        setIsMobileMenuOpen(false);
+    };
 
     useEffect(() => {
         const handleActivity = () => {
@@ -250,9 +264,15 @@ const Layout = ({ children }) => {
 
     return (
         <div className="app-container">
-            <Sidebar />
+            {/* Mobile Overlay */}
+            <div
+                className={`mobile-overlay ${isMobileMenuOpen ? 'active' : ''}`}
+                onClick={closeMobileMenu}
+            ></div>
+
+            <Sidebar isMobileOpen={isMobileMenuOpen} onClose={closeMobileMenu} />
             <div className="main-wrapper">
-                <Topbar />
+                <Topbar onMenuToggle={toggleMobileMenu} />
                 <main className="content-area">
                     {children}
                 </main>
