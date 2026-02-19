@@ -4,6 +4,10 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.ENUM('CL', 'ECL', 'ML', 'PV'),
             allowNull: false
         },
+        duration: {
+            type: Sequelize.ENUM('Full Day', 'Half Day'),
+            defaultValue: 'Full Day'
+        },
         startDate: {
             type: Sequelize.DATEONLY,
             allowNull: false

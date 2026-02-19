@@ -15,4 +15,10 @@ module.exports = function (app) {
     app.get("/api/reports/financial", [verifyToken], controller.getFinancialReport);
     app.get("/api/reports/staff", [verifyToken], controller.getStaffReport);
     app.get("/api/reports/attendance", [verifyToken], controller.getAttendanceReport);
+
+    // New Reporting Routes
+    app.get("/api/reports/staff-leave", [verifyToken], controller.getStaffLeaveReport);
+    app.get("/api/reports/staff-performance", [verifyToken], controller.getStaffPerformanceReport);
+    app.get("/api/reports/fee-pending", [verifyToken], controller.getFeePendingReport);
+    app.get("/api/reports/expense", [verifyToken], controller.getExpenseReport);
 };

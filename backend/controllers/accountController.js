@@ -32,3 +32,17 @@ exports.delete = (req, res) => {
         })
         .catch(err => res.status(500).send({ message: "Could not delete Transaction with id=" + id }));
 };
+
+exports.getCategories = (req, res) => {
+    const TransactionCategory = db.TransactionCategory;
+    TransactionCategory.findAll()
+        .then(data => res.send(data))
+        .catch(err => res.status(500).send({ message: err.message }));
+};
+
+exports.addCategory = (req, res) => {
+    const TransactionCategory = db.TransactionCategory;
+    TransactionCategory.create(req.body)
+        .then(data => res.send(data))
+        .catch(err => res.status(500).send({ message: err.message }));
+};

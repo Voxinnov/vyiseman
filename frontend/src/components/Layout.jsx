@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     LayoutDashboard,
     Users,
+    User,
     UserCheck,
     Calculator,
     LogOut,
@@ -41,7 +42,7 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
     const mainItems = [
         { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} />, perm: 'dashboard_view' },
         { path: '/leads', label: 'CRM / Leads', icon: <Users size={18} />, perm: 'leads_view' },
-        { path: '/staff', label: 'ERP / Staff', icon: <UserCheck size={18} />, perm: 'staff_view' },
+
         { path: '/in-out', label: 'In-Out / Register', icon: <Briefcase size={18} />, perm: 'attendance_view' },
         { path: '/attendance', label: 'Attendance', icon: <Calendar size={18} />, perm: 'attendance_view' },
         { path: '/accounts', label: 'Finance / Accounts', icon: <Calculator size={18} />, perm: 'accounts_view' },
@@ -55,9 +56,16 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
         { path: '/reports/attendance', label: 'Attendance Report' }
     ];
 
+    const canViewSettings = hasPerm('roles_manage') ||
+        hasPerm('users_view') ||
+        hasPerm('users_create') ||
+        hasPerm('users_edit') ||
+        hasPerm('users_delete') ||
+        hasPerm('users_manage'); // Legacy support
+
     const adminItems = [
-        { path: '/settings', label: 'Role & Users', icon: <Shield size={18} />, perm: 'roles_manage' },
-    ].filter(item => hasPerm(item.perm));
+        { path: '/settings', label: 'Role & Users', icon: <Shield size={18} />, show: canViewSettings },
+    ].filter(item => item.show);
 
     // Check if current path is in reports submenu
     const isReportsActive = location.pathname.startsWith('/reports');
@@ -148,7 +156,11 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
             </nav>
 
             <div style={{ padding: 16, borderTop: '1px solid var(--border)' }}>
-                <div className="nav-item" style={{ cursor: 'pointer', color: 'var(--color-danger)' }}>
+                <Link to="/profile" className={`nav-item ${location.pathname === '/profile' ? 'active' : ''}`} style={{ marginBottom: 5 }}>
+                    <span className="nav-icon"><User size={18} /></span>
+                    My Profile
+                </Link>
+                <div className="nav-item" style={{ cursor: 'pointer', color: 'var(--color-danger)' }} onClick={() => { AuthService.logout(); window.location.href = '/login'; }}>
                     <span className="nav-icon"><LogOut size={18} /></span>
                     Logout
                 </div>
@@ -179,16 +191,22 @@ const Topbar = ({ onMenuToggle }) => {
 
     return (
         <div className="topbar">
-            <h2 style={{ margin: 0, fontSize: 20 }}>Dashboard</h2>
+            {/* Left Section: Menu Toggle + Title */}
+            <div className="topbar-left">
+                <button className="mobile-menu-btn" onClick={onMenuToggle}>
+                    <Menu size={24} />
+                </button>
+            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                {/* Status Dropdown */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', padding: '5px 10px', borderRadius: 20, border: '1px solid #e2e8f0' }}>
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: status === 'Working' ? '#10b981' : status === 'Offline' ? '#94a3b8' : '#f59e0b' }}></div>
+            {/* Right Section: Actions */}
+            <div className="topbar-right">
+                {/* Status Dropdown - Compact on mobile */}
+                <div className="status-dropdown">
+                    <div className={`status-dot ${status.toLowerCase()}`}></div>
                     <select
                         value={status}
                         onChange={handleStatusChange}
-                        style={{ border: 'none', background: 'transparent', fontSize: 13, fontWeight: 500, outline: 'none', cursor: 'pointer' }}
+                        className="status-select"
                     >
                         <option value="Working">Working</option>
                         <option value="Lunch">Lunch Break</option>
@@ -196,23 +214,26 @@ const Topbar = ({ onMenuToggle }) => {
                     </select>
                 </div>
 
-                {/* Mobile Menu Button */}
-                <button className="mobile-menu-btn" onClick={onMenuToggle}>
-                    <Menu size={24} />
-                </button>
-
                 <div className="search-bar">
                     <Search size={18} color="var(--text-muted)" />
-                    <input type="text" placeholder="Search Clients..." className="search-input" />
+                    <input type="text" placeholder="Search..." className="search-input" />
                 </div>
 
-                <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>
-                    <div style={{ width: 1, height: 24, background: 'var(--border)' }}></div>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>VYISE INNOVATIONS</span>
-                    <button style={{ background: 'var(--primary-light)', color: 'var(--primary)', border: 'none', padding: '4px 8px', borderRadius: 4, fontSize: 11, fontWeight: 600 }}>What's New</button>
-                    <Bell size={20} color="var(--text-muted)" style={{ cursor: 'pointer' }} />
-                    <HelpCircle size={20} color="var(--text-muted)" style={{ cursor: 'pointer' }} />
-                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>
+                <div className="user-actions">
+                    <div className="divider-vertical hide-mobile"></div>
+                    <span className="brand-text hide-mobile">VYISE INNOVATIONS</span>
+                    <button className="whats-new-btn hide-mobile">What's New</button>
+
+                    <div className="icon-btn hide-mobile">
+                        <HelpCircle size={20} color="var(--text-muted)" />
+                    </div>
+
+                    <div className="icon-btn">
+                        <Bell size={20} color="var(--text-muted)" />
+                        <span className="notification-dot"></span>
+                    </div>
+
+                    <div className="user-avatar">
                         A
                     </div>
                 </div>

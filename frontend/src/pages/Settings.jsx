@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
-import { RoleService, UserService } from '../services/api';
+import { RoleService, UserService, AuthService } from '../services/api';
 import { Edit, Trash2, Shield, User, Check, X, Plus } from 'lucide-react';
 
 const Settings = () => {
-    const [activeTab, setActiveTab] = useState('roles');
+    const currentUser = AuthService.getCurrentUser() || {};
+    const perms = currentUser.permissions || [];
+    const isAdmin = currentUser.role === 'admin' || (Array.isArray(perms) && perms.includes('*'));
+
+    const hasPerm = (p) => isAdmin || (Array.isArray(perms) && perms.includes(p));
+
+    const canManageRoles = hasPerm('roles_manage');
+    const canManageUsers = hasPerm('users_view') || hasPerm('users_create') || hasPerm('users_edit') || hasPerm('users_delete') || hasPerm('users_manage');
+
+    const [activeTab, setActiveTab] = useState(canManageRoles ? 'roles' : 'users');
     const [roles, setRoles] = useState([]);
     const [users, setUsers] = useState([]);
     const [permissionsList, setPermissionsList] = useState([]);
@@ -20,8 +29,11 @@ const Settings = () => {
     const [userForm, setUserForm] = useState({ name: '', email: '', roleId: '', isActive: true });
 
     useEffect(() => {
+        if (!canManageRoles && !canManageUsers) {
+            // No access at all, maybe redirect? For now just load what we can.
+        }
         loadData();
-    }, []);
+    }, [canManageRoles, canManageUsers]);
 
     const loadData = async () => {
         setLoading(true);
@@ -94,13 +106,26 @@ const Settings = () => {
     };
 
     // User Management Handlers
+    const handleAddUser = () => {
+        setEditingUser(null);
+        setUserForm({
+            name: '',
+            email: '',
+            roleId: '',
+            isActive: true,
+            password: ''
+        });
+        setShowUserModal(true);
+    };
+
     const handleEditUser = (user) => {
         setEditingUser(user);
         setUserForm({
             name: user.name,
             email: user.email,
             roleId: user.user_role?.id || '', // Use roleId from relation
-            isActive: user.isActive
+            isActive: user.isActive,
+            password: '' // Reset password field
         });
         setShowUserModal(true);
     };
@@ -108,11 +133,25 @@ const Settings = () => {
     const handleSaveUser = async (e) => {
         e.preventDefault();
         try {
-            await UserService.update(editingUser.id, userForm);
+            if (editingUser) {
+                await UserService.update(editingUser.id, userForm);
+            } else {
+                await UserService.create(userForm);
+            }
             setShowUserModal(false);
             loadData();
         } catch (error) {
-            alert("Error updating user: " + (error.response?.data?.message || error.message));
+            alert("Error saving user: " + (error.response?.data?.message || error.message));
+        }
+    };
+
+    const handleDeleteUser = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this user?")) return;
+        try {
+            await UserService.delete(id);
+            loadData();
+        } catch (error) {
+            alert("Error deleting user: " + (error.response?.data?.message || error.message));
         }
     };
 
@@ -124,18 +163,22 @@ const Settings = () => {
                 <h2 style={{ marginBottom: 20 }}>Role & User Management</h2>
 
                 <div style={{ display: 'flex', gap: 20, borderBottom: '1px solid #ddd', marginBottom: 20 }}>
-                    <button
-                        style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: activeTab === 'roles' ? '2px solid var(--primary)' : 'none', fontWeight: activeTab === 'roles' ? 600 : 400, cursor: 'pointer' }}
-                        onClick={() => setActiveTab('roles')}
-                    >
-                        Role Management
-                    </button>
-                    <button
-                        style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: activeTab === 'users' ? '2px solid var(--primary)' : 'none', fontWeight: activeTab === 'users' ? 600 : 400, cursor: 'pointer' }}
-                        onClick={() => setActiveTab('users')}
-                    >
-                        User Management
-                    </button>
+                    {canManageRoles && (
+                        <button
+                            style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: activeTab === 'roles' ? '2px solid var(--primary)' : 'none', fontWeight: activeTab === 'roles' ? 600 : 400, cursor: 'pointer' }}
+                            onClick={() => setActiveTab('roles')}
+                        >
+                            Role Management
+                        </button>
+                    )}
+                    {canManageUsers && (
+                        <button
+                            style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: activeTab === 'users' ? '2px solid var(--primary)' : 'none', fontWeight: activeTab === 'users' ? 600 : 400, cursor: 'pointer' }}
+                            onClick={() => setActiveTab('users')}
+                        >
+                            User Management
+                        </button>
+                    )}
                 </div>
 
                 {activeTab === 'roles' && (
@@ -179,6 +222,13 @@ const Settings = () => {
 
                 {activeTab === 'users' && (
                     <div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 15 }}>
+                            {(hasPerm('users_create') || hasPerm('users_manage')) && (
+                                <button className="btn-primary" onClick={handleAddUser} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                                    <Plus size={16} /> Add User
+                                </button>
+                            )}
+                        </div>
                         <div className="glass-panel">
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
@@ -206,7 +256,12 @@ const Settings = () => {
                                                 {user.isActive ? <span style={{ color: 'green' }}>Active</span> : <span style={{ color: 'red' }}>Inactive</span>}
                                             </td>
                                             <td style={{ padding: 15 }}>
-                                                <button onClick={() => handleEditUser(user)} style={{ marginRight: 10, background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6' }}><Edit size={16} /></button>
+                                                {(hasPerm('users_edit') || hasPerm('users_manage')) && (
+                                                    <button onClick={() => handleEditUser(user)} style={{ marginRight: 10, background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6' }}><Edit size={16} /></button>
+                                                )}
+                                                {(hasPerm('users_delete') || hasPerm('users_manage')) && (
+                                                    <button onClick={() => handleDeleteUser(user.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={16} /></button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}
@@ -267,20 +322,35 @@ const Settings = () => {
                 {showUserModal && (
                     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
                         <div style={{ background: 'white', padding: 25, borderRadius: 8, width: 400 }}>
-                            <h3>Edit User</h3>
+                            <h3>{editingUser ? 'Edit User' : 'Add User'}</h3>
                             <form onSubmit={handleSaveUser}>
                                 <div style={{ marginBottom: 15 }}>
                                     <label style={{ display: 'block', fontSize: 13, marginBottom: 5 }}>Name</label>
-                                    <input className="input-field" value={userForm.name} onChange={e => setUserForm({ ...userForm, name: e.target.value })} disabled />
+                                    <input className="input-field" value={userForm.name} onChange={e => setUserForm({ ...userForm, name: e.target.value })} required={!editingUser} disabled={!!editingUser} />
+                                </div>
+                                <div style={{ marginBottom: 15 }}>
+                                    <label style={{ display: 'block', fontSize: 13, marginBottom: 5 }}>Email</label>
+                                    <input className="input-field" type="email" value={userForm.email} onChange={e => setUserForm({ ...userForm, email: e.target.value })} required disabled={!!editingUser} />
                                 </div>
                                 <div style={{ marginBottom: 15 }}>
                                     <label style={{ display: 'block', fontSize: 13, marginBottom: 5 }}>Role</label>
-                                    <select className="input-field" value={userForm.roleId} onChange={e => setUserForm({ ...userForm, roleId: e.target.value })}>
+                                    <select className="input-field" value={userForm.roleId} onChange={e => setUserForm({ ...userForm, roleId: e.target.value })} required>
                                         <option value="">Select Role</option>
                                         {roles.map(r => (
                                             <option key={r.id} value={r.id}>{r.name}</option>
                                         ))}
                                     </select>
+                                </div>
+                                <div style={{ marginBottom: 15 }}>
+                                    <label style={{ display: 'block', fontSize: 13, marginBottom: 5 }}>{editingUser ? 'New Password (Optional)' : 'Password'}</label>
+                                    <input
+                                        type="password"
+                                        className="input-field"
+                                        value={userForm.password}
+                                        onChange={e => setUserForm({ ...userForm, password: e.target.value })}
+                                        placeholder={editingUser ? "Leave blank to keep current" : "Enter password"}
+                                        required={!editingUser}
+                                    />
                                 </div>
                                 <div style={{ marginBottom: 15 }}>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -290,7 +360,7 @@ const Settings = () => {
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                                     <button type="button" onClick={() => setShowUserModal(false)} style={{ padding: '8px 16px', border: '1px solid #ddd', background: 'none', borderRadius: 4, cursor: 'pointer' }}>Cancel</button>
-                                    <button type="submit" className="btn-primary">Update User</button>
+                                    <button type="submit" className="btn-primary">{editingUser ? 'Update User' : 'Create User'}</button>
                                 </div>
                             </form>
                         </div>

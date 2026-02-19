@@ -5,20 +5,33 @@ const User = db.User;
 const Attendance = db.Attendance;
 const LeadFee = db.LeadFee;
 const LeadPayment = db.LeadPayment;
+const Leave = db.Leave;
 const { Op } = require('sequelize');
+
+// Helper for date filtering
+const getDateFilter = (startDate, endDate, dateField = 'createdAt') => {
+    if (!startDate && !endDate) return {};
+    const filter = {};
+    if (startDate) filter[Op.gte] = new Date(startDate);
+    if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        filter[Op.lte] = end;
+    }
+    if (startDate && endDate) {
+        filter[Op.between] = [new Date(startDate), new Date(endDate).setHours(23, 59, 59, 999)];
+    }
+    return { [dateField]: filter };
+};
 
 exports.getSummary = async (req, res) => {
     try {
-        // --- FETCH RAW DATA ---
-        // Fetch all leads with minimal attributes to aggregate in JS app-layer
-        // This avoids strict SQL GROUP BY issues and is performant enough for < 10k records
         const leads = await Lead.findAll({
             attributes: ['id', 'status', 'source', 'preferredCourse']
         });
 
         const totalLeads = leads.length;
 
-        // JS Aggregation helpers
         const groupByCount = (arr, key) => {
             const map = {};
             arr.forEach(item => {
@@ -32,8 +45,6 @@ exports.getSummary = async (req, res) => {
         const courseBreakdown = groupByCount(leads, 'preferredCourse').map(i => ({ preferredCourse: i.preferredCourse, count: i.count }));
         const sourceBreakdown = groupByCount(leads, 'source').map(i => ({ source: i.source, count: i.count }));
 
-
-        // --- FINANCIAL STATISTICS ---
         const income = await Transaction.sum('amount', { where: { type: 'income' } }) || 0;
         const expense = await Transaction.sum('amount', { where: { type: 'expense' } }) || 0;
 
@@ -41,11 +52,8 @@ exports.getSummary = async (req, res) => {
         const totalCollectedFees = await LeadPayment.sum('amount') || 0;
         const pendingFees = totalAgreedFees - totalCollectedFees;
 
-
-        // --- STAFF STATISTICS ---
         const totalStaff = await User.count({ where: { role: 'staff' } });
 
-        // Present Today
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
         const endOfDay = new Date();
@@ -56,12 +64,11 @@ exports.getSummary = async (req, res) => {
                 date: {
                     [Op.between]: [startOfDay, endOfDay]
                 },
-                currentStatus: { [Op.ne]: 'Offline' } // Count users who are Working, Lunch, Meeting, etc.
+                currentStatus: { [Op.ne]: 'Offline' }
             },
             distinct: true,
             col: 'userId'
         });
-
 
         res.status(200).send({
             leads: {
@@ -89,10 +96,18 @@ exports.getSummary = async (req, res) => {
     }
 };
 
-// Detailed Leads Report
+// Detailed Leads Report with Filters
 exports.getLeadsReport = async (req, res) => {
     try {
+        const { assignedTo, status, startDate, endDate } = req.query;
+
+        const whereClause = {};
+        if (assignedTo) whereClause.assignedTo = assignedTo;
+        if (status) whereClause.status = status;
+        if (startDate || endDate) Object.assign(whereClause, getDateFilter(startDate, endDate));
+
         const leads = await Lead.findAll({
+            where: whereClause,
             include: [{ model: User, as: 'assignee', attributes: ['id', 'name', 'email'] }],
             order: [['createdAt', 'DESC']]
         });
@@ -101,163 +116,177 @@ exports.getLeadsReport = async (req, res) => {
             id: lead.id,
             name: lead.name,
             phone: lead.phone,
-            alternativePhone: lead.alternativePhone,
-            email: lead.email || '',
-            address: lead.address,
-            pincode: lead.pincode,
-            preferredCourse: lead.preferredCourse,
             status: lead.status,
-            followUpStatus: lead.followUpStatus,
             source: lead.source,
             assignedTo: lead.assignee?.name || 'Unassigned',
-            fathersName: lead.fathersName,
-            mothersName: lead.mothersName,
-            dob: lead.dob,
-            religion: lead.religion,
-            caste: lead.caste,
-            economicallyBackward: lead.economicallyBackward,
+            preferredCourse: lead.preferredCourse,
             createdAt: lead.createdAt,
-            updatedAt: lead.updatedAt
+            updatedAt: lead.updatedAt,
+            followUpStatus: lead.followUpStatus
         }));
 
         res.status(200).send(reportData);
     } catch (error) {
-        console.error("Leads Report Error:", error);
-        res.status(500).send({ message: error.message || "Internal Server Error" });
+        res.status(500).send({ message: error.message });
     }
 };
 
-// Detailed Financial Report
-exports.getFinancialReport = async (req, res) => {
+// Staff Leave Report
+exports.getStaffLeaveReport = async (req, res) => {
     try {
-        const transactions = await Transaction.findAll({
-            order: [['createdAt', 'DESC']]
+        const { staffId, type, startDate, endDate } = req.query;
+        const whereClause = {};
+        if (staffId) whereClause.userId = staffId;
+        if (type) whereClause.type = type;
+        if (startDate || endDate) Object.assign(whereClause, getDateFilter(startDate, endDate, 'startDate'));
+
+        const leaves = await Leave.findAll({
+            where: whereClause,
+            include: [{ model: User, as: 'user', attributes: ['name', 'email'] }],
+            order: [['startDate', 'DESC']]
         });
 
-        const leadFees = await LeadFee.findAll({
-            include: [
-                {
-                    model: Lead,
-                    as: 'lead',
-                    attributes: ['id', 'name', 'preferredCourse']
-                },
-                {
-                    model: LeadPayment,
-                    as: 'payments',
-                    attributes: ['id', 'amount', 'paymentDate', 'mode', 'remarks']
-                }
-            ]
-        });
-
-        const feeReport = leadFees.map(fee => {
-            const totalPaid = fee.payments ? fee.payments.reduce((sum, p) => sum + parseFloat(p.amount), 0) : 0;
-            return {
-                leadId: fee.leadId,
-                studentName: fee.lead?.name || 'N/A',
-                course: fee.lead?.preferredCourse || 'N/A',
-                totalFee: parseFloat(fee.totalFee),
-                paidAmount: totalPaid,
-                balanceAmount: parseFloat(fee.totalFee) - totalPaid,
-                remarks: fee.remarks || '',
-                payments: fee.payments || []
-            };
-        });
-
-        res.status(200).send({
-            transactions,
-            feeDetails: feeReport
-        });
+        res.status(200).send(leaves);
     } catch (error) {
-        console.error("Financial Report Error:", error);
-        res.status(500).send({ message: error.message || "Internal Server Error" });
+        res.status(500).send({ message: error.message });
     }
 };
 
-// Detailed Staff Report
-exports.getStaffReport = async (req, res) => {
+// Staff Performance Report
+exports.getStaffPerformanceReport = async (req, res) => {
     try {
-        const staff = await User.findAll({
-            where: { role: 'staff' },
-            attributes: ['id', 'name', 'email', 'role', 'isActive', 'createdAt']
+        const { staffId, startDate, endDate } = req.query;
+        const whereClause = { role: 'staff' };
+        if (staffId) whereClause.id = staffId;
+
+        const staffList = await User.findAll({
+            where: whereClause,
+            attributes: ['id', 'name']
         });
 
-        const reportData = await Promise.all(staff.map(async (user) => {
-            const totalLeads = await Lead.count({ where: { assignedTo: user.id } });
+        const leadDateFilter = getDateFilter(startDate, endDate, 'createdAt');
 
-            // Count attendance days for current month
-            const startOfMonth = new Date();
-            startOfMonth.setDate(1);
-            startOfMonth.setHours(0, 0, 0, 0);
+        const reportData = await Promise.all(staffList.map(async (user) => {
+            const totalLeads = await Lead.count({
+                where: { assignedTo: user.id, ...leadDateFilter }
+            });
 
-            const attendanceDays = await Attendance.count({
+            const convertedLeads = await Lead.count({
                 where: {
-                    userId: user.id,
-                    date: { [Op.gte]: startOfMonth }
+                    assignedTo: user.id,
+                    status: 'Converted',
+                    ...leadDateFilter
                 }
             });
+
+            const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(2) : 0;
 
             return {
                 id: user.id,
                 name: user.name,
-                email: user.email,
-                role: user.role,
-                isActive: user.isActive,
-                assignedLeads: totalLeads,
-                attendanceDaysThisMonth: attendanceDays,
-                joinedDate: user.createdAt
+                totalLeads,
+                convertedLeads,
+                conversionRate
             };
         }));
 
         res.status(200).send(reportData);
     } catch (error) {
-        console.error("Staff Report Error:", error);
-        res.status(500).send({ message: error.message || "Internal Server Error" });
+        res.status(500).send({ message: error.message });
     }
 };
 
-// Detailed Attendance Report
-exports.getAttendanceReport = async (req, res) => {
+// Financial Fee Pending Report
+exports.getFeePendingReport = async (req, res) => {
     try {
-        const { month, year } = req.query;
-
-        let startDate = new Date();
-        let endDate = new Date();
-
-        if (month && year) {
-            startDate = new Date(year, month - 1, 1);
-            endDate = new Date(year, month, 0, 23, 59, 59);
-        } else {
-            // Current month
-            startDate.setDate(1);
-            startDate.setHours(0, 0, 0, 0);
-            endDate.setDate(endDate.getDate());
-            endDate.setHours(23, 59, 59, 999);
-        }
-
-        const attendance = await Attendance.findAll({
-            where: {
-                date: {
-                    [Op.between]: [startDate, endDate]
-                }
-            },
-            include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }],
-            order: [['date', 'DESC'], ['userId', 'ASC']]
+        const leadFees = await LeadFee.findAll({
+            include: [
+                { model: Lead, as: 'lead', attributes: ['id', 'name', 'phone', 'status', 'preferredCourse'] },
+                { model: LeadPayment, as: 'payments' }
+            ]
         });
 
-        const reportData = attendance.map(record => ({
-            date: record.date,
-            userId: record.userId,
-            userName: record.user?.name || 'Unknown',
-            userEmail: record.user?.email || '',
-            currentStatus: record.currentStatus,
-            totalWorkMinutes: record.totalWorkMinutes,
-            workHours: (record.totalWorkMinutes / 60).toFixed(2),
-            createdAt: record.createdAt
-        }));
+        const report = leadFees.map(fee => {
+            const paid = fee.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+            const pending = Number(fee.totalFee) - paid;
+            return {
+                leadId: fee.leadId,
+                leadName: fee.lead?.name,
+                status: fee.lead?.status,
+                course: fee.lead?.preferredCourse,
+                totalFee: fee.totalFee,
+                paidAmount: paid,
+                pendingAmount: pending
+            };
+        }).filter(item => item.pendingAmount > 0); // Only show pending
 
-        res.status(200).send(reportData);
+        res.status(200).send(report);
     } catch (error) {
-        console.error("Attendance Report Error:", error);
-        res.status(500).send({ message: error.message || "Internal Server Error" });
+        res.status(500).send({ message: error.message });
     }
 };
+
+// Financial Expense Report
+exports.getExpenseReport = async (req, res) => {
+    try {
+        const { category, startDate, endDate } = req.query;
+        const whereClause = { type: 'expense' };
+
+        if (category) whereClause.category = category;
+        if (startDate || endDate) Object.assign(whereClause, getDateFilter(startDate, endDate, 'date'));
+
+        const expenses = await Transaction.findAll({
+            where: whereClause,
+            order: [['date', 'DESC']]
+        });
+
+        res.status(200).send(expenses);
+    } catch (error) {
+        res.status(500).send({ message: error.message });
+    }
+};
+
+// Original Generic Reports (kept for backward compatibility or general use)
+exports.getFinancialReport = async (req, res) => {
+    // Returning combined summary for the dashboard
+    await exports.getSummary(req, res);
+};
+
+exports.getStaffReport = async (req, res) => {
+    // Enhanced Staff List
+    try {
+        const staff = await User.findAll({ where: { role: 'staff' } });
+        res.status(200).send(staff);
+    } catch (e) { res.status(500).send({ message: e.message }); }
+};
+
+exports.getAttendanceReport = async (req, res) => {
+    try {
+        const { staffId, startDate, endDate } = req.query;
+        const whereClause = {};
+        if (staffId) whereClause.userId = staffId;
+        if (startDate || endDate) Object.assign(whereClause, getDateFilter(startDate, endDate, 'date'));
+
+        const attendance = await Attendance.findAll({
+            where: whereClause,
+            include: [{ model: User, as: 'user', attributes: ['name'] }],
+            order: [['date', 'DESC']]
+        });
+
+        const data = attendance.map(a => ({
+            date: a.date,
+            name: a.user?.name,
+            loginTime: '09:00 AM', // Placeholder if not strictly tracked
+            logoutTime: '06:00 PM', // Placeholder
+            totalHours: (a.totalWorkMinutes / 60).toFixed(2),
+            status: a.currentStatus
+        }));
+
+        res.status(200).send(data);
+    } catch (error) {
+        res.status(500).send({ message: error.message });
+    }
+};
+
+// Detailed Leads Report
+

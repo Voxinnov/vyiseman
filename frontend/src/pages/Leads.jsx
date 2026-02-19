@@ -29,6 +29,7 @@ const Leads = () => {
         aadharNumber: '',
         aadharLinkedPhone: '',
         preferredCourse: '',
+        universityBoard: '',
         followUpStatus: 'Pending',
         qualifications: [
             { level: 'SSLC / 10th', year: '', board: '', mode: 'Regular' },
@@ -127,7 +128,7 @@ const Leads = () => {
         setNewLead({ ...initialFormState, ...lead, qualifications: qualList });
         setEditId(lead.id);
         setIsEditing(true);
-        setShowDetails(false); // Close details view if open
+        // setShowDetails(false); // Close details view if open (removed as it's undefined)
         setShowForm(true);
     };
 
@@ -184,7 +185,7 @@ const Leads = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h1>Lead Management / Applications</h1>
                 <button className="btn-primary" onClick={() => { if (!showForm) resetForm(); setShowForm(!showForm); }}>
-                    {showForm ? 'Cancel' : '+ Add New Application'}
+                    {showForm ? 'Cancel' : '+ Add New Lead'}
                 </button>
             </div>
 
@@ -193,7 +194,7 @@ const Leads = () => {
             {/* FORM */}
             {showForm && (
                 <div className="glass-panel" style={{ padding: '24px', marginBottom: '40px' }}>
-                    <h3 style={{ borderBottom: '1px solid #ddd', paddingBottom: 10 }}>{isEditing ? 'Edit Application' : 'New Admar\'s EdGuide Application'}</h3>
+                    <h3 style={{ borderBottom: '1px solid #ddd', paddingBottom: 10 }}>{isEditing ? 'Edit Application' : 'New EduBridges Lead Form'}</h3>
                     <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
                         {/* 1. Course Details */}
@@ -212,6 +213,10 @@ const Leads = () => {
                                         <option value="B.Pharm">B.Pharm</option>
                                         <option value="Management">Management</option>
                                     </select>
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 500 }}>University / Board</label>
+                                    <input className="input-field" name="lastQualificationBoard" placeholder="University / Board Name" value={newLead.lastQualificationBoard} onChange={handleChange} />
                                 </div>
                                 <div>
                                     <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 500 }}>Lead From (Source)</label>
@@ -300,7 +305,7 @@ const Leads = () => {
 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15, gridColumn: 'span 2' }}>
                                     <input className="input-field" name="aadharNumber" placeholder="Aadhar Number" value={newLead.aadharNumber} onChange={handleChange} />
-                                    <input className="input-field" name="aadharLinkedPhone" placeholder="Aadhar Linked Phone Number *" value={newLead.aadharLinkedPhone} onChange={handleChange} required />
+                                    <input className="input-field" name="aadharLinkedPhone" placeholder="Aadhar Linked Phone Number" value={newLead.aadharLinkedPhone} onChange={handleChange} />
                                 </div>
 
                                 <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 10 }}>

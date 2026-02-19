@@ -14,9 +14,13 @@ const PERMISSIONS = [
     { key: "attendance_view", label: "View Attendance" },
     { key: "attendance_manage", label: "Manage Attendance" },
     { key: "accounts_view", label: "View Accounts" },
+
     { key: "accounts_manage", label: "Manage Accounts" },
-    { key: "users_manage", label: "Manage Users" },
-    { key: "roles_manage", label: "Manage Roles" }
+    { key: "roles_manage", label: "Manage Roles" },
+    { key: "users_view", label: "View Users" },
+    { key: "users_create", label: "Create Users" },
+    { key: "users_edit", label: "Edit Users" },
+    { key: "users_delete", label: "Delete Users" }
 ];
 
 exports.getPermissions = (req, res) => {

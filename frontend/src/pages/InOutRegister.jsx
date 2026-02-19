@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
-import { EntryService } from '../services/api';
+import { EntryService, UserService } from '../services/api';
 
 const InOutRegister = () => {
     const [entries, setEntries] = useState([]);
     const [showForm, setShowForm] = useState(false);
-    const [newItem, setNewItem] = useState({ type: 'IN', category: 'Courier', name: '', description: '' });
+    const [newItem, setNewItem] = useState({ type: 'IN', category: 'Courier', name: '', description: '', remarks: '' });
+    const [staffList, setStaffList] = useState([]);
+    const [outCourierFields, setOutCourierFields] = useState({
+        outToWhom: '', outName: '', outContent: '', outAgency: '', outNumber: '', outSendBy: ''
+    });
+
+    const handleCourierFieldChange = (field, value) => {
+        setOutCourierFields({ ...outCourierFields, [field]: value });
+    };
 
     useEffect(() => {
         loadData();
@@ -15,6 +23,8 @@ const InOutRegister = () => {
         try {
             const res = await EntryService.getAll();
             setEntries(res.data);
+            const userRes = await UserService.getAll();
+            setStaffList(userRes.data);
         } catch (error) {
             console.error(error);
         }
@@ -23,9 +33,18 @@ const InOutRegister = () => {
     const handleCreate = async (e) => {
         e.preventDefault();
         try {
-            await EntryService.create(newItem);
+            let payload = { ...newItem };
+
+            if (payload.type === 'OUT' && payload.category === 'Courier') {
+                payload.name = `${outCourierFields.outToWhom} (${outCourierFields.outName})`;
+                payload.description = outCourierFields.outContent;
+                payload.remarks = `Agency: ${outCourierFields.outAgency} | No: ${outCourierFields.outNumber} | Sent By: ${outCourierFields.outSendBy}`;
+            }
+
+            await EntryService.create(payload);
             setShowForm(false);
-            setNewItem({ type: 'IN', category: 'Courier', name: '', description: '' });
+            setNewItem({ type: 'IN', category: 'Courier', name: '', description: '', remarks: '' });
+            setOutCourierFields({ outToWhom: '', outName: '', outContent: '', outAgency: '', outNumber: '', outSendBy: '' });
             loadData();
         } catch (error) {
             console.error(error);
@@ -59,11 +78,51 @@ const InOutRegister = () => {
                                 <>
                                     <option value="Staff">Staff</option>
                                     <option value="Official">Official</option>
+                                    <option value="Courier">Courier</option>
                                 </>
                             )}
                         </select>
-                        <input className="input-field" placeholder="Name (Person/Company)" value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} required />
-                        <input className="input-field" style={{ gridColumn: 'span 2' }} placeholder="Description / Purpose" value={newItem.description} onChange={e => setNewItem({ ...newItem, description: e.target.value })} />
+
+                        {/* Standard Name Input (Hide for OUT/Courier) */}
+                        {!(newItem.type === 'OUT' && newItem.category === 'Courier') && (
+                            <input className="input-field" placeholder={newItem.category === 'Courier' ? "Courier Service Name" : "Name (Person/Company)"} value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} required />
+                        )}
+
+                        {/* OUT Courier Fields */}
+                        {newItem.type === 'OUT' && newItem.category === 'Courier' && (
+                            <>
+                                <input className="input-field" placeholder="To Whom (Organization/Place)" value={outCourierFields.outToWhom} onChange={e => handleCourierFieldChange('outToWhom', e.target.value)} required />
+                                <input className="input-field" placeholder="Receiver Name" value={outCourierFields.outName} onChange={e => handleCourierFieldChange('outName', e.target.value)} required />
+                                <input className="input-field" placeholder="Contain (Content)" value={outCourierFields.outContent} onChange={e => handleCourierFieldChange('outContent', e.target.value)} required />
+                                <input className="input-field" placeholder="Courier Agency Name" value={outCourierFields.outAgency} onChange={e => handleCourierFieldChange('outAgency', e.target.value)} required />
+                                <input className="input-field" placeholder="Courier Number" value={outCourierFields.outNumber} onChange={e => handleCourierFieldChange('outNumber', e.target.value)} required />
+                                <select className="input-field" value={outCourierFields.outSendBy} onChange={e => handleCourierFieldChange('outSendBy', e.target.value)} required>
+                                    <option value="">Select Send By (Staff)</option>
+                                    {staffList.map(s => (
+                                        <option key={s.id} value={s.name}>{s.name}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
+
+                        {/* Conditional Fields for IN Courier */}
+                        {newItem.type === 'IN' && newItem.category === 'Courier' && (
+                            <>
+                                <input className="input-field" placeholder="Content (e.g., Documents, Parcel)" value={newItem.description} onChange={e => setNewItem({ ...newItem, description: e.target.value })} />
+                                <select className="input-field" value={newItem.remarks} onChange={e => setNewItem({ ...newItem, remarks: e.target.value })}>
+                                    <option value="">Select Received By (Staff)</option>
+                                    {staffList.map(s => (
+                                        <option key={s.id} value={s.name}>{s.name}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
+
+                        {/* Standard Description (Hide for both Courier types) */}
+                        {!(newItem.type === 'IN' && newItem.category === 'Courier') && !(newItem.type === 'OUT' && newItem.category === 'Courier') && (
+                            <input className="input-field" style={{ gridColumn: 'span 2' }} placeholder="Description / Purpose" value={newItem.description} onChange={e => setNewItem({ ...newItem, description: e.target.value })} />
+                        )}
+
                         <button type="submit" className="btn-primary" style={{ gridColumn: 'span 2' }}>Save Entry</button>
                     </form>
                 </div>

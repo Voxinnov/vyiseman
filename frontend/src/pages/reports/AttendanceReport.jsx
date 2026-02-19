@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../../components/Layout';
 import DataTable from '../../components/DataTable';
 import { ReportService } from '../../services/api';
-import { exportToCSV } from '../../utils/csvExport';
-import { Download, Loader } from 'lucide-react';
+import { exportToPDF, exportToExcel } from '../../utils/exportUtils';
+import { Download, Loader, FileText } from 'lucide-react';
 
 const AttendanceReport = () => {
     const [data, setData] = useState([]);
@@ -29,7 +29,19 @@ const AttendanceReport = () => {
         }
     };
 
-    const handleExport = () => {
+    const handleExportPDF = () => {
+        const headers = ['Date', 'Staff Name', 'Email', 'Status', 'Work Hours'];
+        const rows = data.map(record => [
+            new Date(record.date).toLocaleDateString(),
+            record.userName,
+            record.userEmail,
+            record.currentStatus,
+            record.workHours
+        ]);
+        exportToPDF(headers, rows, `Attendance_Report_${month}_${year}`);
+    };
+
+    const handleExportExcel = () => {
         const exportData = data.map(record => ({
             Date: new Date(record.date).toLocaleDateString(),
             'User ID': record.userId,
@@ -38,7 +50,7 @@ const AttendanceReport = () => {
             Status: record.currentStatus,
             'Work Hours': record.workHours
         }));
-        exportToCSV(exportData, `attendance_report_${month}_${year}`);
+        exportToExcel(exportData, `Attendance_Report_${month}_${year}`);
     };
 
     const columns = [
@@ -122,8 +134,12 @@ const AttendanceReport = () => {
                                 <option key={y} value={y}>{y}</option>
                             ))}
                         </select>
-                        <button onClick={handleExport} className="btn-primary" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                            <Download size={18} /> Export to CSV
+
+                        <button onClick={handleExportPDF} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                            <FileText size={16} /> PDF
+                        </button>
+                        <button onClick={handleExportExcel} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                            <Download size={16} /> Excel
                         </button>
                     </div>
                 </div>
@@ -143,6 +159,8 @@ const AttendanceReport = () => {
             </div>
 
             <style>{`
+                .btn-secondary { background: white; border: 1px solid #ddd; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: #333; font-weight: 500; }
+                .btn-secondary:hover { background: #f9fafb; border-color: #ccc; }
                 .spin { animation: spin 1s linear infinite; }
                 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
             `}</style>

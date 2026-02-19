@@ -77,3 +77,28 @@ exports.login = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
+exports.changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+        const userId = req.userId; // From authJwt
+
+        const user = await User.findByPk(userId);
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        const passwordIsValid = await bcrypt.compare(currentPassword, user.password);
+        if (!passwordIsValid) {
+            return res.status(401).json({ message: "Invalid Current Password!" });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 8);
+        user.password = hashedPassword;
+        await user.save();
+
+        res.status(200).json({ message: "Password changed successfully!" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};

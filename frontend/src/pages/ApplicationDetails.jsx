@@ -217,7 +217,25 @@ const ApplicationDetails = () => {
                             </div>
                         </div>
 
-                        <h4 style={{ fontSize: 13, marginBottom: 10 }}>Payment History</h4>
+                        <div style={{ marginBottom: 20, paddingTop: 15, borderTop: '1px solid #eee' }}>
+                            <h4 style={{ fontSize: 13, marginBottom: 10 }}>Add Payment</h4>
+                            <form onSubmit={handleAddPayment}>
+                                <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
+                                    <input type="number" className="input-field" placeholder="Amount" value={newPayment.amount} onChange={e => setNewPayment({ ...newPayment, amount: e.target.value })} required style={{ flex: 1 }} />
+                                    <select className="input-field" value={newPayment.mode} onChange={e => setNewPayment({ ...newPayment, mode: e.target.value })} style={{ width: 100 }}>
+                                        <option value="Cash">Cash</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="Bank">Bank</option>
+                                        <option value="Cheque">Cheque</option>
+                                    </select>
+                                </div>
+                                <input type="date" className="input-field" value={newPayment.paymentDate} onChange={e => setNewPayment({ ...newPayment, paymentDate: e.target.value })} style={{ marginBottom: 10 }} />
+                                <input className="input-field" placeholder="Remarks" value={newPayment.remarks} onChange={e => setNewPayment({ ...newPayment, remarks: e.target.value })} style={{ marginBottom: 10 }} />
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Record Payment</button>
+                            </form>
+                        </div>
+
+                        <h4 style={{ fontSize: 13, marginBottom: 10, borderTop: '1px solid #eee', paddingTop: 15 }}>Payment History</h4>
                         <div style={{ flex: 1, overflowY: 'auto', marginBottom: 20 }}>
                             {feeData.payments.map(item => (
                                 <div key={item.id} style={{ marginBottom: 10, padding: 10, border: '1px solid #eee', borderRadius: 6, fontSize: 13 }}>
@@ -236,24 +254,6 @@ const ApplicationDetails = () => {
                             ))}
                             {feeData.payments.length === 0 && <div style={{ textAlign: 'center', color: '#999', fontSize: 13 }}>No payments recorded.</div>}
                         </div>
-
-                        <div style={{ borderTop: '1px solid #eee', paddingTop: 15 }}>
-                            <h4 style={{ fontSize: 13, marginBottom: 10 }}>Add Payment</h4>
-                            <form onSubmit={handleAddPayment}>
-                                <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
-                                    <input type="number" className="input-field" placeholder="Amount" value={newPayment.amount} onChange={e => setNewPayment({ ...newPayment, amount: e.target.value })} required style={{ flex: 1 }} />
-                                    <select className="input-field" value={newPayment.mode} onChange={e => setNewPayment({ ...newPayment, mode: e.target.value })} style={{ width: 100 }}>
-                                        <option value="Cash">Cash</option>
-                                        <option value="UPI">UPI</option>
-                                        <option value="Bank">Bank</option>
-                                        <option value="Cheque">Cheque</option>
-                                    </select>
-                                </div>
-                                <input type="date" className="input-field" value={newPayment.paymentDate} onChange={e => setNewPayment({ ...newPayment, paymentDate: e.target.value })} style={{ marginBottom: 10 }} />
-                                <input className="input-field" placeholder="Remarks" value={newPayment.remarks} onChange={e => setNewPayment({ ...newPayment, remarks: e.target.value })} style={{ marginBottom: 10 }} />
-                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Record Payment</button>
-                            </form>
-                        </div>
                     </div>
                 )}
 
@@ -269,7 +269,19 @@ const ApplicationDetails = () => {
                             <button onClick={() => setShowFollowUp(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
                         </div>
 
-                        <div style={{ flex: 1, overflowY: 'auto', marginBottom: 20, paddingRight: 5 }}>
+                        <div style={{ marginBottom: 20 }}>
+                            <h4 style={{ fontSize: 13, marginBottom: 10 }}>Add Follow Up</h4>
+                            <form onSubmit={submitFollowUp}>
+                                <input className="input-field" placeholder="Title" value={newFollowUp.title} onChange={e => setNewFollowUp({ ...newFollowUp, title: e.target.value })} required style={{ marginBottom: 10 }} />
+                                <textarea className="input-field" placeholder="Remarks" value={newFollowUp.remarks} onChange={e => setNewFollowUp({ ...newFollowUp, remarks: e.target.value })} style={{ marginBottom: 10, minHeight: 60 }} />
+                                <label style={{ fontSize: 11, display: 'block', marginBottom: 2 }}>Next Follow Up</label>
+                                <input type="date" className="input-field" value={newFollowUp.nextFollowUpDate} onChange={e => setNewFollowUp({ ...newFollowUp, nextFollowUpDate: e.target.value })} style={{ marginBottom: 10 }} />
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Follow Up</button>
+                            </form>
+                        </div>
+
+                        <div style={{ borderTop: '1px solid #eee', paddingTop: 15, flex: 1, overflowY: 'auto', paddingRight: 5 }}>
+                            <h4 style={{ fontSize: 13, marginBottom: 10 }}>Follow Up History</h4>
                             {followUpHistory.map(item => (
                                 <div key={item.id} style={{ marginBottom: 15, padding: 10, background: '#f8fafc', borderRadius: 6, fontSize: 13 }}>
                                     <div style={{ fontWeight: 600, color: '#333' }}>{item.title}</div>
@@ -286,17 +298,6 @@ const ApplicationDetails = () => {
                                 </div>
                             ))}
                             {followUpHistory.length === 0 && <div style={{ textAlign: 'center', color: '#999', fontSize: 13 }}>No history yet.</div>}
-                        </div>
-
-                        <div style={{ borderTop: '1px solid #eee', paddingTop: 15 }}>
-                            <h4 style={{ fontSize: 13, marginBottom: 10 }}>Add Follow Up</h4>
-                            <form onSubmit={submitFollowUp}>
-                                <input className="input-field" placeholder="Title" value={newFollowUp.title} onChange={e => setNewFollowUp({ ...newFollowUp, title: e.target.value })} required style={{ marginBottom: 10 }} />
-                                <textarea className="input-field" placeholder="Remarks" value={newFollowUp.remarks} onChange={e => setNewFollowUp({ ...newFollowUp, remarks: e.target.value })} style={{ marginBottom: 10, minHeight: 60 }} />
-                                <label style={{ fontSize: 11, display: 'block', marginBottom: 2 }}>Next Follow Up</label>
-                                <input type="date" className="input-field" value={newFollowUp.nextFollowUpDate} onChange={e => setNewFollowUp({ ...newFollowUp, nextFollowUpDate: e.target.value })} style={{ marginBottom: 10 }} />
-                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Follow Up</button>
-                            </form>
                         </div>
                     </div>
                 )}

@@ -10,6 +10,7 @@ exports.create = (req, res) => {
     const leave = {
         userId: req.userId,
         type: req.body.type,
+        duration: req.body.duration || 'Full Day',
         startDate: req.body.startDate,
         endDate: req.body.endDate,
         reason: req.body.reason

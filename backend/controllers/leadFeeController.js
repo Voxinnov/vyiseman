@@ -72,7 +72,9 @@ exports.addPayment = async (req, res) => {
             amount: amount,
             date: paymentDate,
             paymentMode: req.body.mode,
-            reference: `FEE-${payment.id}`
+            reference: `FEE-${payment.id}`,
+            studentName: studentName,
+            course: lead ? lead.preferredCourse : ''
         });
 
         res.json(payment);

@@ -18,7 +18,7 @@ verifyToken = (req, res, next) => {
 };
 
 isAdmin = (req, res, next) => {
-    if (req.userRole === "admin") {
+    if (req.userRole && req.userRole.toLowerCase() === "admin") {
         next();
         return;
     }

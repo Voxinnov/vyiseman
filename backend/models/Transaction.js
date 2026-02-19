@@ -21,10 +21,19 @@ module.exports = (sequelize, Sequelize) => {
             type: Sequelize.DATEONLY,
             defaultValue: Sequelize.NOW
         },
+        category: {
+            type: Sequelize.STRING // e.g., Advertisement, Office Expense
+        },
         paymentMode: {
             type: Sequelize.STRING // Cash, Online, etc.
         },
         reference: {
+            type: Sequelize.STRING
+        },
+        studentName: {
+            type: Sequelize.STRING
+        },
+        course: {
             type: Sequelize.STRING
         }
     });

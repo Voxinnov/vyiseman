@@ -28,6 +28,7 @@ db.Role = require('./Role.js')(sequelize, Sequelize);
 db.User = require('./User.js')(sequelize, Sequelize);
 db.Lead = require('./Lead.js')(sequelize, Sequelize);
 db.Transaction = require('./Transaction.js')(sequelize, Sequelize);
+db.TransactionCategory = require('./TransactionCategory.js')(sequelize, Sequelize);
 db.Entry = require('./Entry.js')(sequelize, Sequelize);
 
 // Define Relationships

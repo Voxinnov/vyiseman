@@ -1,4 +1,4 @@
-const { verifyToken } = require("../middleware/authJwt");
+const { verifyToken, isAdmin } = require("../middleware/authJwt");
 const controller = require("../controllers/accountController");
 
 module.exports = function (app) {
@@ -6,4 +6,6 @@ module.exports = function (app) {
     app.get("/api/accounts", [verifyToken], controller.findAll);
     app.get("/api/accounts/summary", [verifyToken], controller.getSummary);
     app.delete("/api/accounts/:id", [verifyToken], controller.delete);
+    app.get("/api/accounts/categories", [verifyToken], controller.getCategories);
+    app.post("/api/accounts/categories", [verifyToken, isAdmin], controller.addCategory);
 };

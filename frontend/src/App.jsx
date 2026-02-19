@@ -14,6 +14,7 @@ import LeadsReport from './pages/reports/LeadsReport';
 import FinancialReport from './pages/reports/FinancialReport';
 import StaffReport from './pages/reports/StaffReport';
 import AttendanceReport from './pages/reports/AttendanceReport';
+import Profile from './pages/Profile';
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
         <Route path="/in-out" element={<InOutRegister />} />
         <Route path="/attendance" element={<Attendance />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<Profile />} />
 
         {/* Default redirect */}
         <Route path="/" element={<Navigate to="/login" replace />} />

@@ -4,7 +4,7 @@ import { LeadService, AccountService, StaffService } from '../services/api';
 import { MoreVertical, Calculator } from 'lucide-react';
 
 const SummaryCard = ({ value, label, subLabel, color }) => (
-    <div className="card" style={{ flex: 1, padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+    <div className="card" style={{ padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
         <div style={{ fontSize: '3rem', fontWeight: 300, color: color }}>{value}</div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>{label}</span>
@@ -70,17 +70,19 @@ const Dashboard = () => {
 
     return (
         <Layout>
+            <h2 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 24px 0', color: '#111827' }}>Dashboard</h2>
+
             {/* Top Summary Cards */}
-            <div style={{ display: 'flex', gap: 24, marginBottom: 32 }}>
+            <div className="summary-cards">
                 <SummaryCard value={stats.totalLeads} label="Total Leads" subLabel="All time" color="#F59E0B" />
                 <SummaryCard value={stats.activeLeads} label="Active" subLabel="Currently open" color="#3B82F6" />
                 <SummaryCard value={stats.staffCount} label="Staff" subLabel="Active users" color="#10B981" />
                 <SummaryCard value={stats.balance} label="Balance" subLabel="Current funds" color="#EF4444" />
             </div>
 
-            <div style={{ display: 'flex', gap: 24 }}>
+            <div className="dashboard-grid">
                 {/* Left Column: To-Do / Recent */}
-                <div className="card" style={{ flex: 1, height: 'fit-content' }}>
+                <div className="card" style={{ height: 'fit-content' }}>
                     <div className="card-header">
                         <span className="card-title">Pending Follow-ups (CRM)</span>
                         <button style={{ background: 'transparent', border: 'none', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}>+</button>
@@ -117,7 +119,7 @@ const Dashboard = () => {
                 </div>
 
                 {/* Right Column: Tasks Summary */}
-                <div className="card" style={{ flex: 1, height: 'fit-content' }}>
+                <div className="card" style={{ height: 'fit-content' }}>
                     <div className="card-header">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span className="card-title">Task Summary</span>
