@@ -53,6 +53,9 @@ module.exports = (sequelize, Sequelize) => {
         aadharLinkedPhone: {
             type: Sequelize.STRING
         },
+        gender: {
+            type: Sequelize.STRING
+        },
 
         // Course Details
         preferredCourse: {
@@ -61,6 +64,34 @@ module.exports = (sequelize, Sequelize) => {
         followUpStatus: {
             type: Sequelize.STRING,
             defaultValue: 'Pending'
+        },
+        admissionStatus: {
+            type: Sequelize.STRING,
+            defaultValue: 'Pending'
+        },
+        college: {
+            type: Sequelize.STRING
+        },
+        university: {
+            type: Sequelize.STRING
+        },
+        batch: {
+            type: Sequelize.STRING
+        },
+        registerNumber: {
+            type: Sequelize.STRING
+        },
+        paidToCollege: {
+            type: Sequelize.DECIMAL(10, 2),
+            defaultValue: 0.00
+        },
+        telecallerIncentive: {
+            type: Sequelize.DECIMAL(10, 2),
+            defaultValue: 0.00
+        },
+        receivedOriginalCertificate: {
+            type: Sequelize.BOOLEAN,
+            defaultValue: false
         },
 
         // Dynamic Qualifications stored as JSON string
@@ -92,6 +123,14 @@ module.exports = (sequelize, Sequelize) => {
         },
         assignedTo: {
             type: Sequelize.INTEGER
+        },
+        state: {
+            type: Sequelize.STRING
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

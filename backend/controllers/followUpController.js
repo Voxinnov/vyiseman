@@ -13,7 +13,8 @@ exports.create = (req, res) => {
         remarks: req.body.remarks,
         nextFollowUpDate: req.body.nextFollowUpDate,
         leadId: req.body.leadId,
-        userId: req.userId
+        userId: req.userId,
+        organizationId: req.organizationId
     };
 
     FollowUp.create(followUp)
@@ -28,7 +29,7 @@ exports.create = (req, res) => {
 exports.findAllByLead = (req, res) => {
     const leadId = req.params.leadId;
     FollowUp.findAll({
-        where: { leadId: leadId },
+        where: { leadId: leadId, organizationId: req.organizationId },
         include: [{ model: User, as: "submittedBy", attributes: ["name"] }],
         order: [['createdAt', 'DESC']]
     })

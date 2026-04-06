@@ -11,7 +11,7 @@ const Settings = () => {
     const hasPerm = (p) => isAdmin || (Array.isArray(perms) && perms.includes(p));
 
     const canManageRoles = hasPerm('roles_manage');
-    const canManageUsers = hasPerm('users_view') || hasPerm('users_create') || hasPerm('users_edit') || hasPerm('users_delete') || hasPerm('users_manage');
+    const canManageUsers = hasPerm('users_view') || hasPerm('users_create') || hasPerm('users_edit') || hasPerm('users_delete');
 
     const [activeTab, setActiveTab] = useState(canManageRoles ? 'roles' : 'users');
     const [roles, setRoles] = useState([]);
@@ -129,6 +129,38 @@ const Settings = () => {
         });
         setShowUserModal(true);
     };
+
+    const groupPermissions = (list) => {
+        const groups = {
+            'Lead Management': [],
+            'Student Management': [],
+            'Chat Feature': [],
+            'In-Out Register': [],
+            'Attendance & Leaves': [],
+            'Accounts (Vouchers, Ledgers)': [],
+            'Reports & Analytics': [],
+            'Administration / System': []
+        };
+
+        if (!Array.isArray(list)) return groups;
+
+        list.forEach(perm => {
+            const key = perm.key;
+            if (key.startsWith('leads_')) groups['Lead Management'].push(perm);
+            else if (key.startsWith('students_')) groups['Student Management'].push(perm);
+            else if (key === 'chat_view') groups['Chat Feature'].push(perm);
+            else if (key.startsWith('inout_')) groups['In-Out Register'].push(perm);
+            else if (key.startsWith('attendance_') || key.startsWith('leaves_')) groups['Attendance & Leaves'].push(perm);
+            else if (key.startsWith('accounts_')) groups['Accounts (Vouchers, Ledgers)'].push(perm);
+            else if (key.startsWith('reports_')) groups['Reports & Analytics'].push(perm);
+            else if (key.includes('role') || key.includes('user') || key.startsWith('banks_') || key.startsWith('cash_')) groups['Administration / System'].push(perm);
+            else groups['Administration / System'].push(perm);
+        });
+
+        return groups;
+    };
+
+    const groupedPermissions = groupPermissions(permissionsList);
 
     const handleSaveUser = async (e) => {
         e.preventDefault();
@@ -256,10 +288,10 @@ const Settings = () => {
                                                 {user.isActive ? <span style={{ color: 'green' }}>Active</span> : <span style={{ color: 'red' }}>Inactive</span>}
                                             </td>
                                             <td style={{ padding: 15 }}>
-                                                {(hasPerm('users_edit') || hasPerm('users_manage')) && (
+                                                {hasPerm('users_edit') && (
                                                     <button onClick={() => handleEditUser(user)} style={{ marginRight: 10, background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6' }}><Edit size={16} /></button>
                                                 )}
-                                                {(hasPerm('users_delete') || hasPerm('users_manage')) && (
+                                                {hasPerm('users_delete') && (
                                                     <button onClick={() => handleDeleteUser(user.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={16} /></button>
                                                 )}
                                             </td>
@@ -286,18 +318,27 @@ const Settings = () => {
                                     <input className="input-field" value={roleForm.description} onChange={e => setRoleForm({ ...roleForm, description: e.target.value })} />
                                 </div>
                                 <div style={{ marginBottom: 15 }}>
-                                    <label style={{ display: 'block', fontSize: 13, marginBottom: 5 }}>Permissions</label>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, maxHeight: 200, overflowY: 'auto', border: '1px solid #eee', padding: 10 }}>
-                                        {permissionsList.map(perm => (
-                                            <label key={perm.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={roleForm.permissions.includes(perm.key) || roleForm.permissions.includes('*')}
-                                                    onChange={() => togglePermission(perm.key)}
-                                                    disabled={roleForm.permissions.includes('*')}
-                                                />
-                                                {perm.label}
-                                            </label>
+                                    <label style={{ display: 'block', fontSize: 13, marginBottom: 8, fontWeight: 600, color: '#475569' }}>Permissions Access</label>
+                                    <div style={{ maxHeight: 400, overflowY: 'auto', border: '1px solid #e2e8f0', padding: 15, borderRadius: 8, background: '#f8fafc' }}>
+                                        {Object.entries(groupedPermissions).map(([groupName, perms]) => (
+                                            perms.length > 0 && (
+                                                <div key={groupName} style={{ marginBottom: 20 }}>
+                                                    <h4 style={{ fontSize: 13, color: 'var(--primary)', marginBottom: 10, borderBottom: '1px solid #f0f0f0', paddingBottom: 5 }}>{groupName}</h4>
+                                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 15px' }}>
+                                                        {perms.map(perm => (
+                                                            <label key={perm.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={roleForm.permissions.includes(perm.key) || roleForm.permissions.includes('*')}
+                                                                    onChange={() => togglePermission(perm.key)}
+                                                                    disabled={roleForm.permissions.includes('*')}
+                                                                />
+                                                                {perm.label}
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )
                                         ))}
                                     </div>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginTop: 10, fontWeight: 600 }}>

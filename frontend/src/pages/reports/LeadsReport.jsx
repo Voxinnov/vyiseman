@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../components/Layout';
 import DataTable from '../../components/DataTable';
-import { ReportService } from '../../services/api';
+import { ReportService, AuthService } from '../../services/api';
 import { exportToCSV } from '../../utils/csvExport';
 import { Download, Loader } from 'lucide-react';
 
 const LeadsReport = () => {
+    const canView = AuthService.hasPerm('reports_leads_view');
+    const canFilter = AuthService.hasPerm('reports_leads_filter');
+    const canExport = AuthService.hasPerm('reports_leads_export');
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -15,6 +18,7 @@ const LeadsReport = () => {
     }, []);
 
     const loadData = async () => {
+        if (!canView) return;
         try {
             setLoading(true);
             const res = await ReportService.getLeadsReport();
@@ -33,6 +37,7 @@ const LeadsReport = () => {
             Name: lead.name,
             Phone: lead.phone,
             'Alternative Phone': lead.alternativePhone || '',
+            State: lead.state || '',
             Email: lead.email || '',
             Address: lead.address || '',
             Pincode: lead.pincode || '',
@@ -44,6 +49,7 @@ const LeadsReport = () => {
             'Father Name': lead.fathersName || '',
             'Mother Name': lead.mothersName || '',
             DOB: lead.dob || '',
+            Gender: lead.gender || '',
             Religion: lead.religion || '',
             Caste: lead.caste || '',
             'Economically Backward': lead.economicallyBackward || '',
@@ -57,6 +63,7 @@ const LeadsReport = () => {
         { key: 'id', label: 'ID', render: (val) => `APP-${val}` },
         { key: 'name', label: 'Name', cellStyle: { fontWeight: 600 } },
         { key: 'phone', label: 'Phone' },
+        { key: 'state', label: 'State' },
         { key: 'preferredCourse', label: 'Course' },
         {
             key: 'status', label: 'Status', render: (val) => (
@@ -85,6 +92,17 @@ const LeadsReport = () => {
         followUpStatus: { label: 'Follow-up' }
     };
 
+    if (!canView) {
+        return (
+            <Layout>
+                <div style={{ padding: '40px', textAlign: 'center' }}>
+                    <h2 style={{ color: '#ef4444' }}>Access Denied</h2>
+                    <p>You do not have permission to view the Applications Report.</p>
+                </div>
+            </Layout>
+        );
+    }
+
     if (loading) return <Layout><div style={{ padding: 40 }}><Loader className="spin" /> Loading...</div></Layout>;
     if (error) return <Layout><div style={{ padding: 40, color: 'red' }}>Error: {error}</div></Layout>;
 
@@ -96,16 +114,26 @@ const LeadsReport = () => {
                         <h1 style={{ margin: 0 }}>Applications / Leads Report</h1>
                         <p style={{ color: '#666', margin: '5px 0 0' }}>Total Records: {data.length}</p>
                     </div>
-                    <button onClick={handleExport} className="btn-primary" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <Download size={18} /> Export to CSV
-                    </button>
+                    {canExport && (
+                        <button onClick={handleExport} className="btn-primary" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <Download size={18} /> Export to CSV
+                        </button>
+                    )}
                 </div>
 
                 <DataTable
                     data={data}
-                    columns={columns}
-                    searchableColumns={['name', 'phone', 'email', 'preferredCourse', 'assignedTo']}
-                    filterConfig={filterConfig}
+                    columns={columns.map(col => col.key === 'phone' ? {
+                        ...col,
+                        render: (val, row) => (
+                            <div>
+                                <div>{val}</div>
+                                {row.alternativePhone && <div style={{ fontSize: 11, color: '#3b82f6', fontWeight: 600 }}>Alt: {row.alternativePhone}</div>}
+                            </div>
+                        )
+                    } : col)}
+                    searchableColumns={['name', 'phone', 'state', 'alternativePhone', 'email', 'preferredCourse', 'assignedTo']}
+                    filterConfig={canFilter ? filterConfig : {}}
                 />
             </div>
 

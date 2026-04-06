@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
-import { ReportService } from '../services/api';
+import { ReportService, AuthService } from '../services/api';
 import { PieChart, BarChart, TrendingUp, Users, IndianRupee, Wallet, FileText, Download, ArrowRight } from 'lucide-react';
 
 const Reports = () => {
+    const canView = AuthService.hasPerm('reports_overview_view');
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        loadData();
-    }, []);
+        if (canView) {
+            loadData();
+        }
+    }, [canView]);
 
     const loadData = async () => {
         try {
@@ -41,14 +44,21 @@ const Reports = () => {
     const getMaxCount = (arr) => Math.max(...arr.map(i => parseInt(i.count)), 1);
 
     const quickAccessReports = [
-        { path: '/reports/leads', title: 'Applications Report', desc: `${data.leads.total} total applications`, icon: <Users size={24} color="#2563eb" />, color: '#eff6ff' },
-        { path: '/reports/financial', title: 'Financial Report', desc: `₹${data.finance.income.toLocaleString()} total revenue`, icon: <Wallet size={24} color="#16a34a" />, color: '#f0fdf4' },
-        { path: '/reports/staff', title: 'Staff Report', desc: `${data.staff.total} staff members`, icon: <Users size={24} color="#9333ea" />, color: '#faf5ff' },
-        { path: '/reports/attendance', title: 'Attendance Report', desc: `${data.staff.presentToday} present today`, icon: <BarChart size={24} color="#ea580c" />, color: '#fff7ed' }
-    ];
+        { perm: 'reports_leads_view', path: '/reports/leads', title: 'Applications Report', desc: `${data.leads.total} total applications`, icon: <Users size={24} color="#2563eb" />, color: '#eff6ff' },
+        { perm: 'reports_financial_view', path: '/reports/financial', title: 'Financial Report', desc: `₹${data.finance.income.toLocaleString()} total revenue`, icon: <Wallet size={24} color="#16a34a" />, color: '#f0fdf4' },
+        { perm: 'reports_staff_view', path: '/reports/staff', title: 'Staff Report', desc: `${data.staff.total} staff members`, icon: <Users size={24} color="#9333ea" />, color: '#faf5ff' },
+        { perm: 'reports_attendance_view', path: '/reports/attendance', title: 'Attendance Report', desc: `${data.staff.presentToday} present today`, icon: <BarChart size={24} color="#ea580c" />, color: '#fff7ed' }
+    ].filter(r => AuthService.hasPerm(r.perm));
 
     return (
         <Layout>
+            {!canView ? (
+                <div style={{ padding: '40px', textAlign: 'center' }}>
+                    <h2 style={{ color: '#ef4444' }}>Access Denied</h2>
+                    <p>You do not have permission to view the Reports Overview.</p>
+                </div>
+            ) : (
+                <>
             <div style={{ maxWidth: 1200, margin: '0 auto', paddingBottom: 50 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 }}>
                     <div>
@@ -239,6 +249,8 @@ const Reports = () => {
                     body { background: white; }
                 }
             `}</style>
+                </>
+            )}
         </Layout>
     );
 };

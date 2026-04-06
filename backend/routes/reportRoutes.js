@@ -21,4 +21,5 @@ module.exports = function (app) {
     app.get("/api/reports/staff-performance", [verifyToken], controller.getStaffPerformanceReport);
     app.get("/api/reports/fee-pending", [verifyToken], controller.getFeePendingReport);
     app.get("/api/reports/expense", [verifyToken], controller.getExpenseReport);
+    app.get("/api/reports/accounts-overview", [verifyToken], controller.getAccountsOverview);
 };

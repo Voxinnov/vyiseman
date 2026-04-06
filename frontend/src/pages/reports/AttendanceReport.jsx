@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../components/Layout';
 import DataTable from '../../components/DataTable';
-import { ReportService } from '../../services/api';
+import { ReportService, AuthService } from '../../services/api';
+import { useOrganization } from '../../context/OrganizationContext';
 import { exportToPDF, exportToExcel } from '../../utils/exportUtils';
 import { Download, Loader, FileText } from 'lucide-react';
 
 const AttendanceReport = () => {
+    const canView = AuthService.hasPerm('reports_attendance_view');
+    const canFilter = AuthService.hasPerm('reports_attendance_filter');
+    const canExport = AuthService.hasPerm('reports_attendance_export');
+    const { organization } = useOrganization();
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -17,6 +22,7 @@ const AttendanceReport = () => {
     }, [month, year]);
 
     const loadData = async () => {
+        if (!canView) return;
         try {
             setLoading(true);
             const res = await ReportService.getAttendanceReport({ month, year });
@@ -35,10 +41,10 @@ const AttendanceReport = () => {
             new Date(record.date).toLocaleDateString(),
             record.userName,
             record.userEmail,
-            record.currentStatus,
+            record.currentStatus === 'Lunch' ? 'Break' : record.currentStatus,
             record.workHours
         ]);
-        exportToPDF(headers, rows, `Attendance_Report_${month}_${year}`);
+        exportToPDF(headers, rows, `Attendance_Report_${month}_${year}`, 'portrait', organization?.name);
     };
 
     const handleExportExcel = () => {
@@ -47,7 +53,7 @@ const AttendanceReport = () => {
             'User ID': record.userId,
             'User Name': record.userName,
             Email: record.userEmail,
-            Status: record.currentStatus,
+            Status: record.currentStatus === 'Lunch' ? 'Break' : record.currentStatus,
             'Work Hours': record.workHours
         }));
         exportToExcel(exportData, `Attendance_Report_${month}_${year}`);
@@ -82,7 +88,7 @@ const AttendanceReport = () => {
                     color: val === 'Working' ? '#166534' :
                         val === 'Offline' ? '#64748b' : '#92400e'
                 }}>
-                    {val}
+                    {val === 'Lunch' ? 'Break' : val}
                 </span>
             )
         },
@@ -99,6 +105,17 @@ const AttendanceReport = () => {
         currentStatus: { label: 'Status' },
         userName: { label: 'Staff Member' }
     };
+
+    if (!canView) {
+        return (
+            <Layout>
+                <div style={{ padding: '40px', textAlign: 'center' }}>
+                    <h2 style={{ color: '#ef4444' }}>Access Denied</h2>
+                    <p>You do not have permission to view the Attendance Report.</p>
+                </div>
+            </Layout>
+        );
+    }
 
     if (loading) return <Layout><div style={{ padding: 40 }}><Loader className="spin" /> Loading...</div></Layout>;
     if (error) return <Layout><div style={{ padding: 40, color: 'red' }}>Error: {error}</div></Layout>;
@@ -117,6 +134,7 @@ const AttendanceReport = () => {
                             onChange={(e) => setMonth(parseInt(e.target.value))}
                             className="input-field"
                             style={{ width: 'auto' }}
+                            disabled={!canFilter}
                         >
                             {[...Array(12)].map((_, i) => (
                                 <option key={i + 1} value={i + 1}>
@@ -129,18 +147,23 @@ const AttendanceReport = () => {
                             onChange={(e) => setYear(parseInt(e.target.value))}
                             className="input-field"
                             style={{ width: 'auto' }}
+                            disabled={!canFilter}
                         >
                             {[2023, 2024, 2025, 2026].map(y => (
                                 <option key={y} value={y}>{y}</option>
                             ))}
                         </select>
 
-                        <button onClick={handleExportPDF} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-                            <FileText size={16} /> PDF
-                        </button>
-                        <button onClick={handleExportExcel} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-                            <Download size={16} /> Excel
-                        </button>
+                        {canExport && (
+                            <>
+                                <button onClick={handleExportPDF} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                                    <FileText size={16} /> PDF
+                                </button>
+                                <button onClick={handleExportExcel} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                                    <Download size={16} /> Excel
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -148,7 +171,7 @@ const AttendanceReport = () => {
                     data={data}
                     columns={columns}
                     searchableColumns={['userName', 'userEmail']}
-                    filterConfig={filterConfig}
+                    filterConfig={canFilter ? filterConfig : {}}
                 />
 
                 {data.length === 0 && !loading && (

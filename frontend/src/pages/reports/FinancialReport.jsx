@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../components/Layout';
 import DataTable from '../../components/DataTable';
-import { ReportService } from '../../services/api';
+import { ReportService, AuthService } from '../../services/api';
 import { exportToCSV } from '../../utils/csvExport';
 import { Download, Loader } from 'lucide-react';
 
 const FinancialReport = () => {
+    const canView = AuthService.hasPerm('reports_financial_view');
+    const canFilter = AuthService.hasPerm('reports_financial_filter');
+    const canExport = AuthService.hasPerm('reports_financial_export');
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -16,6 +19,7 @@ const FinancialReport = () => {
     }, []);
 
     const loadData = async () => {
+        if (!canView) return;
         try {
             setLoading(true);
             const res = await ReportService.getFinancialReport();
@@ -109,6 +113,17 @@ const FinancialReport = () => {
         type: { label: 'Type' }
     };
 
+    if (!canView) {
+        return (
+            <Layout>
+                <div style={{ padding: '40px', textAlign: 'center' }}>
+                    <h2 style={{ color: '#ef4444' }}>Access Denied</h2>
+                    <p>You do not have permission to view the Financial Report.</p>
+                </div>
+            </Layout>
+        );
+    }
+
     if (loading) return <Layout><div style={{ padding: 40 }}><Loader className="spin" /> Loading...</div></Layout>;
     if (error) return <Layout><div style={{ padding: 40, color: 'red' }}>Error: {error}</div></Layout>;
     if (!data) return <Layout><div style={{ padding: 40 }}>No data</div></Layout>;
@@ -125,13 +140,15 @@ const FinancialReport = () => {
                                 : `Total Transactions: ${data.transactions?.length || 0}`}
                         </p>
                     </div>
-                    <button
-                        onClick={activeTab === 'fees' ? handleExportFees : handleExportTransactions}
-                        className="btn-primary"
-                        style={{ display: 'flex', gap: 8, alignItems: 'center' }}
-                    >
-                        <Download size={18} /> Export to CSV
-                    </button>
+                    {canExport && (
+                        <button
+                            onClick={activeTab === 'fees' ? handleExportFees : handleExportTransactions}
+                            className="btn-primary"
+                            style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+                        >
+                            <Download size={18} /> Export to CSV
+                        </button>
+                    )}
                 </div>
 
                 {/* Tabs */}
@@ -173,7 +190,7 @@ const FinancialReport = () => {
                         data={data.feeDetails || []}
                         columns={feeColumns}
                         searchableColumns={['studentName', 'course', 'leadId']}
-                        filterConfig={feeFilterConfig}
+                        filterConfig={canFilter ? feeFilterConfig : {}}
                     />
                 )}
 
@@ -182,7 +199,7 @@ const FinancialReport = () => {
                         data={data.transactions || []}
                         columns={transactionColumns}
                         searchableColumns={['description', 'id']}
-                        filterConfig={transactionFilterConfig}
+                        filterConfig={canFilter ? transactionFilterConfig : {}}
                     />
                 )}
             </div>

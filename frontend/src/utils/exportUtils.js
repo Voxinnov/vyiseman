@@ -2,11 +2,19 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
-export const exportToPDF = (headers, data, title = 'Report', orientation = 'portrait') => {
+export const exportToPDF = (headers, data, title = 'Report', orientation = 'portrait', orgName = '') => {
     const doc = new jsPDF(orientation);
     
+    // Org Name Header
+    if (orgName) {
+        doc.setFontSize(10);
+        doc.setTextColor(150);
+        doc.text(orgName, 14, 12);
+    }
+
     // Title
     doc.setFontSize(18);
+    doc.setTextColor(0);
     doc.text(title, 14, 22);
     
     // Date

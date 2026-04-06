@@ -19,8 +19,17 @@ const Attendance = () => {
     const [history, setHistory] = useState([]);
     const [historyMonth, setHistoryMonth] = useState(new Date().getMonth() + 1);
     const [historyYear, setHistoryYear] = useState(new Date().getFullYear());
+    const [searchTerm, setSearchTerm] = useState('');
+    const [shiftFilter, setShiftFilter] = useState('All');
+    const [leaveTypeFilter, setLeaveTypeFilter] = useState('All');
+    const [leaveStatusFilter, setLeaveStatusFilter] = useState('All');
 
     useEffect(() => {
+        setSearchTerm('');
+        setShiftFilter('All');
+        setLeaveTypeFilter('All');
+        setLeaveStatusFilter('All');
+        
         if (activeTab === 'attendance' && isAdmin) loadAttendance();
         else if (activeTab === 'leaves') loadLeaves();
         else if (activeTab === 'history') loadHistory();
@@ -96,8 +105,22 @@ const Attendance = () => {
 
             {activeTab === 'attendance' && isAdmin && (
                 <>
-                    <div style={{ marginBottom: 20 }}>
+                    <div style={{ marginBottom: 20, display: 'flex', gap: 15 }}>
                         <input type="date" className="input-field" style={{ width: 'auto' }} value={date} onChange={e => setDate(e.target.value)} />
+                        <input 
+                            type="text" 
+                            className="input-field" 
+                            placeholder="Search by Employee..." 
+                            style={{ flex: 1, maxWidth: 350 }} 
+                            value={searchTerm} 
+                            onChange={e => setSearchTerm(e.target.value)} 
+                        />
+                        <select className="input-field" style={{ width: 150 }} value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}>
+                            <option value="All">Shift: All</option>
+                            <option value="Full Day">Full Day</option>
+                            <option value="Half Day">Half Day</option>
+                            <option value="Incomplete">Incomplete</option>
+                        </select>
                     </div>
                     <div className="glass-panel" style={{ padding: 0, overflow: 'hidden' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
@@ -111,7 +134,20 @@ const Attendance = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {records.map(r => {
+                                {records.filter(r => {
+                                    const matchesSearch = (r.user?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                                          (r.user?.email || '').toLowerCase().includes(searchTerm.toLowerCase());
+                                    
+                                    let shiftStatusVal = '';
+                                    const mins = r.totalWorkMinutes || 0;
+                                    if (mins >= 480) shiftStatusVal = 'Full Day';
+                                    else if (mins >= 240) shiftStatusVal = 'Half Day';
+                                    else shiftStatusVal = 'Incomplete';
+
+                                    const matchesShift = shiftFilter === 'All' || shiftStatusVal === shiftFilter;
+                                    
+                                    return matchesSearch && matchesShift;
+                                }).map(r => {
                                     let sessions = [];
                                     try { sessions = JSON.parse(r.sessions || '[]'); } catch (e) { }
                                     const firstSession = sessions.length > 0 ? sessions[0] : null;
@@ -128,7 +164,7 @@ const Attendance = () => {
                                                     background: r.currentStatus === 'Working' ? '#d1fae5' : r.currentStatus === 'Offline' ? '#f1f5f9' : '#dbeafe',
                                                     color: r.currentStatus === 'Working' ? '#059669' : r.currentStatus === 'Offline' ? '#64748b' : '#2563eb'
                                                 }}>
-                                                    {r.currentStatus}
+                                                    {r.currentStatus === 'Lunch' ? 'Break' : r.currentStatus}
                                                 </span>
                                             </td>
                                             <td style={{ padding: '15px', fontFamily: 'monospace', fontSize: 14 }}>
@@ -212,7 +248,29 @@ const Attendance = () => {
 
             {activeTab === 'leaves' && (
                 <>
-                    <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'flex-end' }}>
+                    <div style={{ marginBottom: 20, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <input 
+                            type="text" 
+                            className="input-field" 
+                            placeholder="Search Employee..." 
+                            style={{ width: 250 }} 
+                            value={searchTerm} 
+                            onChange={e => setSearchTerm(e.target.value)} 
+                        />
+                        <select className="input-field" style={{ width: 140 }} value={leaveTypeFilter} onChange={e => setLeaveTypeFilter(e.target.value)}>
+                            <option value="All">Type: All</option>
+                            <option value="CL">CL</option>
+                            <option value="ECL">ECL</option>
+                            <option value="ML">ML</option>
+                            <option value="PV">PV</option>
+                        </select>
+                        <select className="input-field" style={{ width: 160 }} value={leaveStatusFilter} onChange={e => setLeaveStatusFilter(e.target.value)}>
+                            <option value="All">Status: All</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                        <div style={{ flex: 1 }}></div>
                         <button className="btn-primary" onClick={() => setShowLeaveForm(true)}>+ Apply Leave</button>
                     </div>
                     {showLeaveForm && (
@@ -261,7 +319,12 @@ const Attendance = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {leaves.map(l => (
+                                {leaves.filter(l => {
+                                    const matchesSearch = (l.user?.name || '').toLowerCase().includes(searchTerm.toLowerCase());
+                                    const matchesType = leaveTypeFilter === 'All' || l.type === leaveTypeFilter;
+                                    const matchesStatus = leaveStatusFilter === 'All' || l.status === leaveStatusFilter;
+                                    return matchesSearch && matchesType && matchesStatus;
+                                }).map(l => (
                                     <tr key={l.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                         <td style={{ padding: '15px' }}>
                                             <div style={{ fontWeight: 600 }}>{l.user?.name || 'Unknown'}</div>

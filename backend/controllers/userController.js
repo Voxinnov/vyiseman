@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 
 exports.findAll = (req, res) => {
     User.findAll({
+        where: { organizationId: req.organizationId },
         attributes: { exclude: ['password'] },
         include: [{
             model: Role,
@@ -18,7 +19,8 @@ exports.findAll = (req, res) => {
 
 exports.findOne = (req, res) => {
     const id = req.params.id;
-    User.findByPk(id, {
+    User.findOne({
+        where: { id: id, organizationId: req.organizationId },
         attributes: { exclude: ['password'] },
         include: [{
             model: Role,
@@ -46,7 +48,7 @@ exports.update = async (req, res) => {
         updateData.password = await bcrypt.hash(password, 8);
     }
 
-    User.update(updateData, { where: { id: id } })
+    User.update(updateData, { where: { id: id, organizationId: req.organizationId } })
         .then(num => {
             if (num == 1) res.send({ message: "User updated successfully." });
             else res.send({ message: "Cannot update User. Maybe User not found or req.body is empty!" });
@@ -60,7 +62,7 @@ exports.delete = (req, res) => {
         return res.status(400).send({ message: "Cannot delete yourself!" });
     }
 
-    User.destroy({ where: { id: id } })
+    User.destroy({ where: { id: id, organizationId: req.organizationId } })
         .then(num => {
             if (num == 1) res.send({ message: "User deleted successfully!" });
             else res.send({ message: "Cannot delete User. Maybe User not found!" });

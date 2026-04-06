@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
-import { AuthService, AttendanceService } from '../services/api';
+import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { AuthService, AttendanceService, OrganizationService } from '../services/api';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [organization, setOrganization] = useState(null);
+
+    useEffect(() => {
+        OrganizationService.getPublic().then(res => {
+            setOrganization(res.data);
+        }).catch(() => { });
+    }, []);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -17,7 +26,27 @@ const Login = () => {
             try {
                 await AttendanceService.action({ action: 'CHECK_IN', status: 'Working' });
             } catch (e) { console.error("Auto Check-in failed", e); }
-            window.location.href = '/dashboard';
+
+            // Smart Redirect: Find first permitted page
+            const user = AuthService.getCurrentUser();
+            const perms = user?.permissions || [];
+            const isAdmin = user?.role?.toLowerCase() === 'admin' || perms.includes('*');
+
+            let targetPath = '/profile'; // Absolute fallback
+
+            if (isAdmin || perms.includes('dashboard_view')) {
+                targetPath = '/dashboard';
+            } else if (perms.includes('leads_view')) {
+                targetPath = '/leads';
+            } else if (perms.includes('students_view')) {
+                targetPath = '/students';
+            } else if (perms.includes('chat_view')) {
+                targetPath = '/chat';
+            } else if (perms.includes('attendance_view')) {
+                targetPath = '/attendance';
+            }
+
+            window.location.href = targetPath;
         } catch (err) {
             console.error("Login failed", err);
             if (err.response && err.response.status === 401) {
@@ -38,8 +67,11 @@ const Login = () => {
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100%', background: '#F3F4F6' }}>
             <div className="card" style={{ padding: '40px', width: '400px', background: 'white' }}>
                 <div style={{ textAlign: 'center', marginBottom: 30 }}>
-                    <div style={{ width: 48, height: 48, background: '#3B82F6', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: 24, margin: '0 auto 16px' }}>V</div>
-                    <h2 style={{ margin: 0, fontSize: 24, color: '#111827' }}>VYISEMAN</h2>
+                    <img 
+                        src="/vyiseman-logo.png" 
+                        alt="VYISEMAN Logo" 
+                        style={{ maxWidth: '240px', maxHeight: '100px', marginBottom: 16, objectFit: 'contain' }} 
+                    />
                     <p style={{ color: '#6B7280', marginTop: 8 }}>Sign in to your account</p>
                 </div>
 
@@ -54,7 +86,7 @@ const Login = () => {
                         <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: '#374151' }}>Email Address</label>
                         <input
                             type="email"
-                            placeholder="admin@vyiseman.com"
+                            placeholder="your@email.com"
                             className="input-field"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -63,25 +95,42 @@ const Login = () => {
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: '#374151' }}>Password</label>
-                        <input
-                            type="password"
-                            placeholder="••••••••"
-                            className="input-field"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                placeholder="••••••••"
+                                className="input-field"
+                                style={{ width: '100%', paddingRight: '45px' }}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                style={{
+                                    position: 'absolute',
+                                    right: '12px',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    padding: '4px'
+                                }}
+                            >
+                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px' }} disabled={loading}>
                         {loading ? 'Signing in...' : 'Sign In'}
                     </button>
                 </form>
-
-                <div style={{ marginTop: 20, textAlign: 'center', fontSize: 13, color: '#6B7280' }}>
-                    <p>Default Admin: <strong>admin@vyiseman.com</strong> / <strong>admin123</strong></p>
-                    <p>(Run <code>node seed.js</code> in backend if failing)</p>
-                </div>
             </div>
         </div>
     );

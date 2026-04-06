@@ -19,12 +19,20 @@ module.exports = (sequelize, Sequelize) => {
             allowNull: false
         },
         role: {
-            type: Sequelize.ENUM('admin', 'manager', 'staff', 'accounts'),
+            type: Sequelize.STRING,
             defaultValue: 'staff'
         },
         isActive: {
             type: Sequelize.BOOLEAN,
             defaultValue: true
+        },
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true // SuperAdmin might not belong to a specific org, or we can have a default one
+        },
+        isSuperAdmin: {
+            type: Sequelize.BOOLEAN,
+            defaultValue: false
         }
     });
 

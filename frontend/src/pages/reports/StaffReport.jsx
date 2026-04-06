@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../components/Layout';
 import DataTable from '../../components/DataTable';
-import { ReportService, UserService } from '../../services/api'; // Assuming UserService exists for staff list
+import { ReportService, UserService, AuthService } from '../../services/api';
+import { useOrganization } from '../../context/OrganizationContext';
 import { exportToPDF, exportToExcel } from '../../utils/exportUtils';
 import { Download, Loader, Calendar, User, FileText, TrendingUp, Filter } from 'lucide-react';
 
 const StaffReport = () => {
-    const [activeTab, setActiveTab] = useState('list');
+    const canViewList = AuthService.hasPerm('reports_staff_list');
+    const canViewLeaves = AuthService.hasPerm('reports_staff_leaves');
+    const canViewPerformance = AuthService.hasPerm('reports_staff_performance');
+    const canExport = AuthService.hasPerm('reports_staff_export');
+    const { organization } = useOrganization();
+
+    const [activeTab, setActiveTab] = useState(
+        canViewList ? 'list' : (canViewLeaves ? 'leave' : (canViewPerformance ? 'performance' : 'none'))
+    );
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -63,15 +72,15 @@ const StaffReport = () => {
         if (activeTab === 'list') {
             const headers = ['ID', 'Name', 'Email', 'Role', 'Status', 'Assigned Leads', 'Attendance (Days)', 'Joined'];
             const rows = data.map(u => [u.id, u.name, u.email, u.role, u.isActive ? 'Active' : 'Inactive', u.assignedLeads, u.attendanceDaysThisMonth, new Date(u.joinedDate).toLocaleDateString()]);
-            exportToPDF(headers, rows, 'Staff_List_Report');
+            exportToPDF(headers, rows, 'Staff_List_Report', 'portrait', organization?.name);
         } else if (activeTab === 'leave') {
             const headers = ['Staff Name', 'Type', 'Duration', 'Start Date', 'End Date', 'Reason', 'Status'];
             const rows = data.map(l => [l.user?.name, l.type, l.duration, l.startDate, l.endDate, l.reason, l.status]);
-            exportToPDF(headers, rows, 'Staff_Leave_Report');
+            exportToPDF(headers, rows, 'Staff_Leave_Report', 'portrait', organization?.name);
         } else if (activeTab === 'performance') {
             const headers = ['Name', 'Total Leads Assigned', 'Converted Leads', 'Conversion Rate (%)'];
             const rows = data.map(p => [p.name, p.totalLeads, p.convertedLeads, `${p.conversionRate}%`]);
-            exportToPDF(headers, rows, 'Staff_Performance_Report');
+            exportToPDF(headers, rows, 'Staff_Performance_Report', 'portrait', organization?.name);
         }
     };
 
@@ -103,29 +112,41 @@ const StaffReport = () => {
         { key: 'convertedLeads', label: 'Converted', align: 'center', cellStyle: { color: 'green', fontWeight: 600 } },
         { key: 'conversionRate', label: 'Conversion Rate', align: 'center', render: v => `${v}%`, cellStyle: { fontWeight: 700 } }
     ];
+    if (activeTab === 'none') {
+        return (
+            <Layout>
+                <div style={{ padding: '40px', textAlign: 'center' }}>
+                    <h2 style={{ color: '#ef4444' }}>Access Denied</h2>
+                    <p>You do not have permission to view any Staff Reports.</p>
+                </div>
+            </Layout>
+        );
+    }
 
     return (
         <Layout>
             <div style={{ padding: '0 20px 40px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
                     <h1 style={{ margin: 0 }}>Staff Reports</h1>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                        <button onClick={handleExportPDF} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-                            <FileText size={16} /> PDF
-                        </button>
-                        <button onClick={handleExportExcel} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-                            <Download size={16} /> Excel
-                        </button>
-                    </div>
+                    {canExport && (
+                        <div style={{ display: 'flex', gap: 10 }}>
+                            <button onClick={handleExportPDF} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                                <FileText size={16} /> PDF
+                            </button>
+                            <button onClick={handleExportExcel} className="btn-secondary" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                                <Download size={16} /> Excel
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Tabs */}
                 <div style={{ display: 'flex', gap: 20, borderBottom: '1px solid #ddd', marginBottom: 20 }}>
                     {[
-                        { id: 'list', label: 'Staff List', icon: <User size={16} /> },
-                        { id: 'leave', label: 'Leave Report', icon: <Calendar size={16} /> },
-                        { id: 'performance', label: 'Performance', icon: <TrendingUp size={16} /> }
-                    ].map(tab => (
+                        { id: 'list', label: 'Staff List', icon: <User size={16} />, perm: canViewList },
+                        { id: 'leave', label: 'Leave Report', icon: <Calendar size={16} />, perm: canViewLeaves },
+                        { id: 'performance', label: 'Performance', icon: <TrendingUp size={16} />, perm: canViewPerformance }
+                    ].filter(tab => tab.perm).map(tab => (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}

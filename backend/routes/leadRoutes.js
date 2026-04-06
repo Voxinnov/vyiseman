@@ -9,6 +9,7 @@ module.exports = function (app) {
 
     app.post("/api/leads", [verifyToken], controller.create);
     app.get("/api/leads", [verifyToken], controller.findAll);
+    app.get("/api/leads/students", [verifyToken], controller.getStudents);
     app.get("/api/leads/:id", [verifyToken], controller.findOne);
     app.put("/api/leads/:id", [verifyToken], controller.update);
     app.delete("/api/leads/:id", [verifyToken], controller.delete);

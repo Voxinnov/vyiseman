@@ -25,6 +25,11 @@ module.exports = (sequelize, Sequelize) => {
         },
         adminRemarks: {
             type: Sequelize.STRING
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

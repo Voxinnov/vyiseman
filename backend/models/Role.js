@@ -7,8 +7,7 @@ module.exports = (sequelize, Sequelize) => {
         },
         name: {
             type: Sequelize.STRING,
-            allowNull: false,
-            unique: true
+            allowNull: false
         },
         description: {
             type: Sequelize.STRING
@@ -16,7 +15,19 @@ module.exports = (sequelize, Sequelize) => {
         permissions: {
             type: Sequelize.JSON, // Use JSON column for permissions list
             defaultValue: []
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
+    }, {
+        indexes: [
+            {
+                unique: true,
+                fields: ['name', 'organizationId']
+            }
+        ]
     });
 
     return Role;

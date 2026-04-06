@@ -26,6 +26,15 @@ module.exports = (sequelize, Sequelize) => {
         },
         remarks: {
             type: Sequelize.TEXT
+        },
+        documentFiles: {
+            type: Sequelize.TEXT, // JSON array of file paths
+            defaultValue: '[]'
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

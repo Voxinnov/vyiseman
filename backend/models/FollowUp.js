@@ -9,6 +9,11 @@ module.exports = (sequelize, Sequelize) => {
         },
         nextFollowUpDate: {
             type: Sequelize.DATEONLY
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

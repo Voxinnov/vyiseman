@@ -24,6 +24,11 @@ module.exports = (sequelize, Sequelize) => {
         mode: {
             type: Sequelize.STRING, // Cash, UPI, Bank Transfer
             defaultValue: 'Cash'
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

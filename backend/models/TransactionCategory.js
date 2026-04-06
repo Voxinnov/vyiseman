@@ -13,6 +13,11 @@ module.exports = (sequelize, Sequelize) => {
         type: {
             type: Sequelize.ENUM('income', 'expense'),
             defaultValue: 'expense'
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

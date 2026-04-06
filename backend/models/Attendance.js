@@ -15,6 +15,11 @@ module.exports = (sequelize, Sequelize) => {
         currentStatus: {
             type: Sequelize.STRING,
             defaultValue: 'Offline' // Working, Lunch, Meeting, Offline
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

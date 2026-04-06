@@ -6,6 +6,17 @@ const jwt = require('jsonwebtoken');
 exports.register = async (req, res) => {
     try {
         const { name, email, password, role, roleId } = req.body;
+        
+        // 1. Check User Limit for this Organization
+        if (req.organizationId) {
+            const org = await db.Organization.findByPk(req.organizationId);
+            if (org) {
+                const userCount = await User.count({ where: { organizationId: req.organizationId } });
+                if (userCount >= org.maxUsers) {
+                    return res.status(403).send({ message: `User limit reached (${org.maxUsers}). Please contact support to upgrade your plan.` });
+                }
+            }
+        }
 
         // Check if user exists
         const existingUser = await User.findOne({ where: { email } });
@@ -20,7 +31,8 @@ exports.register = async (req, res) => {
             email,
             password: hashedPassword,
             role: role || 'staff', // Legacy support
-            roleId: roleId || null
+            roleId: roleId || null,
+            organizationId: req.body.organizationId || req.organizationId // Use provided or inherit
         });
 
         res.status(201).json({ message: "User registered successfully" });
@@ -60,16 +72,24 @@ exports.login = async (req, res) => {
             // Actually, best to rely on Role DB.
         }
 
-        const token = jwt.sign({ id: user.id, role: roleName, permissions: permissions }, process.env.JWT_SECRET, {
+        const token = jwt.sign({ 
+            id: user.id, 
+            role: roleName, 
+            permissions: permissions,
+            isSuperAdmin: user.isSuperAdmin,
+            organizationId: user.organizationId
+        }, process.env.JWT_SECRET, {
             expiresIn: 86400 // 24 hours
         });
-
+        
         res.status(200).json({
             id: user.id,
             name: user.name,
             email: user.email,
             role: roleName,
             permissions: permissions,
+            isSuperAdmin: user.isSuperAdmin,
+            organizationId: user.organizationId,
             accessToken: token
         });
     } catch (error) { // Ensure console logging

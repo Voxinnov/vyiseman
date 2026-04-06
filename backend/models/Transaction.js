@@ -35,6 +35,11 @@ module.exports = (sequelize, Sequelize) => {
         },
         course: {
             type: Sequelize.STRING
+        },
+
+        organizationId: {
+            type: Sequelize.INTEGER,
+            allowNull: true
         }
     });
 

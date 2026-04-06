@@ -13,11 +13,11 @@ exports.action = async (req, res) => {
     const now = new Date();
 
     try {
-        let record = await Attendance.findOne({ where: { userId, date } });
+        let record = await Attendance.findOne({ where: { userId, date, organizationId: req.organizationId } });
 
         if (!record) {
             record = await Attendance.create({
-                userId, date, sessions: '[]', currentStatus: 'Offline', totalWorkMinutes: 0
+                userId, date, sessions: '[]', currentStatus: 'Offline', totalWorkMinutes: 0, organizationId: req.organizationId
             });
         }
 
@@ -59,7 +59,7 @@ exports.action = async (req, res) => {
 exports.getToday = (req, res) => {
     const userId = req.userId;
     const date = getTodayDate();
-    Attendance.findOne({ where: { userId, date } })
+    Attendance.findOne({ where: { userId, date, organizationId: req.organizationId } })
         .then(data => {
             if (!data) res.send({ currentStatus: 'Offline', totalWorkMinutes: 0, sessions: '[]' });
             else res.send(data);
@@ -74,7 +74,7 @@ const Op = db.Sequelize.Op;
 exports.getAll = (req, res) => {
     const date = req.query.date || getTodayDate();
     Attendance.findAll({
-        where: { date },
+        where: { date, organizationId: req.organizationId },
         include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email'] }]
     }).then(data => res.send(data))
         .catch(err => res.status(500).send({ message: err.message }));
@@ -93,6 +93,7 @@ exports.getMyHistory = (req, res) => {
     Attendance.findAll({
         where: {
             userId: userId,
+            organizationId: req.organizationId,
             date: { [Op.between]: [start, end] }
         },
         order: [['date', 'DESC']]
